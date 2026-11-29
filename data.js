@@ -74,3 +74,8 @@ export const seasons = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const season = ['Autumn', 'Summer', 'Spring', 'Spring', 'Summer', 'Autumn', 'Spring', 'Winter', 'Summer', 'Autumn', 'Spring', 'Summer', 'Winter', 'Summer', 'Autumn', 'Summer', 'Spring', 'Autumn', 'Spring', 'Summer', 'Winter', 'Autumn', 'Spring', 'Summer', 'Winter', 'Autumn', 'Summer', 'Winter', 'Spring', 'Autumn', 'Summer', 'Autumn', 'Spring', 'Winter', 'Winter']; // the time of year each frog is easiest to find, fictional
 seedFrogs.forEach((f,i)=>f.season=season[i]);
 export const seasonLabel = s => ({'Spring': 'Out with the first warm rain', 'Summer': 'Holds court on sun-warmed stones', 'Autumn': 'Busiest when the leaves come down', 'Winter': 'Braves the frosty mornings'})[s] || '';
+
+export const perches = ['Leaf', 'Stone', 'Log', 'Reed', 'Lily pad', 'Mud'];
+const perch = ['Leaf', 'Stone', 'Log', 'Mud', 'Reed', 'Leaf', 'Leaf', 'Log', 'Stone', 'Log', 'Lily pad', 'Leaf', 'Stone', 'Reed', 'Leaf', 'Log', 'Leaf', 'Stone', 'Lily pad', 'Log', 'Stone', 'Reed', 'Leaf', 'Lily pad', 'Stone', 'Log', 'Leaf', 'Log', 'Stone', 'Leaf', 'Mud', 'Leaf', 'Log', 'Leaf', 'Mud']; // where to look first, matched to each frog's field notes, fictional
+seedFrogs.forEach((f,i)=>f.perch=perch[i]);
+export const perchLabel = p => ({'Leaf': 'Tucked under a big leaf', 'Stone': 'Front row on a sun-warmed stone', 'Log': 'Along a mossy log or old stump', 'Reed': 'Halfway up a reed, swaying', 'Lily pad': 'Afloat on a lily pad', 'Mud': 'A soft patch of mud, firmly claimed'})[p] || '';
