@@ -2,6 +2,7 @@ import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies
 export const STORAGE_KEY = 'frogdb.records.v1';
 export const MET_KEY = 'frogdb.met.v1';
 export const VIEW_KEY = 'frogdb.view.v1';
+export const FAVES_KEY = 'frogdb.faves.v1';
 export const RECENT_KEY = 'frogdb.recent.v1';
 export const freshRecords = () => structuredClone(seedFrogs);
 // Field names as the editor labels them, so an error points at the box (or JSON key) that needs fixing.
@@ -89,7 +90,7 @@ export function resultSummary(count, {query = '', habitat = 'All habitats', rari
   const kind = `${size === 'Any size' ? '' : `${size.toLowerCase()} `}${rarity === 'Any rarity' ? '' : `${rarity.toLowerCase()} `}${color === 'Any color' ? '' : `${color.toLowerCase()} `}`;
   const place = habitat === 'All habitats' ? '' : ` in the ${habitat.toLowerCase()}`;
   const term = query.trim() ? ` matching “${query.trim()}”` : '';
-  const seen = met === 'new' ? ' you haven’t met yet' : met === 'met' ? ' you’ve already met' : '';
+  const seen = met === 'new' ? ' you haven’t met yet' : met === 'met' ? ' you’ve already met' : met === 'fave' ? ' on your lily pad' : '';
   const when = active === 'Any time' ? '' : ` out at ${active.toLowerCase()}`;
   const sky = weather === 'Any weather' ? '' : ` that love ${weather.toLowerCase()}`;
   const time = season === 'Any season' ? '' : ` best seen in ${season.toLowerCase()}`;
@@ -112,8 +113,9 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (perch !== 'Any perch') active.push(`the favorite perch filter (${perch.toLowerCase()})`);
   if (company !== 'Any company') active.push(`the company filter (${company.toLowerCase()})`);
   if (volume !== 'Any volume') active.push(`the croak volume filter (${volume.toLowerCase()})`);
-  if (met !== 'all') active.push(met === 'new' ? 'the “not yet met” filter' : 'the “already met” filter');
+  if (met !== 'all') active.push({new: 'the “not yet met” filter', met: 'the “already met” filter', fave: 'the “on my lily pad” filter'}[met]);
   if (!active.length) return 'The pond is empty right now. Check back soon.';
+  if (met === 'fave' && active.length === 1) return 'Your lily pad is empty. Tap the ☆ on any frog to save it here for later.';
   if (met === 'new' && active.length === 1) return 'You’ve met every frog in the pond. Pick “Any frog” to visit your favorites again.';
   return `Nothing matches ${active.join(' + ')}. Try dropping one, or clear them all.`;
 }
@@ -149,6 +151,19 @@ export function markMet(storage, met, id) {
   if (met.has(id)) return met;
   const next = new Set(met).add(id);
   try { storage.setItem(MET_KEY, JSON.stringify([...next])); } catch { /* storage is optional here; the session still remembers */ }
+  return next;
+}
+// "My lily pad": frogs this browser has saved with the ☆ button, kept apart from the collection like the met list.
+export function loadFaves(storage) {
+  try {
+    const ids = JSON.parse(storage.getItem(FAVES_KEY) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : []);
+  } catch { return new Set(); }
+}
+export function toggleFave(storage, faves, id) {
+  const next = new Set(faves);
+  if (!next.delete(id)) next.add(id);
+  try { storage.setItem(FAVES_KEY, JSON.stringify([...next])); } catch { /* storage is optional here; the session still remembers */ }
   return next;
 }
 // "Leap for its size": how many of its own body lengths a frog clears in its best hop, to one decimal place.
@@ -247,7 +262,7 @@ export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any
   if (perch !== 'Any perch') chips.push({key: 'perch', label: chipPerch[perch] || perch});
   if (company !== 'Any company') chips.push({key: 'company', label: chipCompany[company] || company});
   if (volume !== 'Any volume') chips.push({key: 'volume', label: `${volumeWords[volume][0].toUpperCase()}${volumeWords[volume].slice(1)} croak`});
-  if (met !== 'all') chips.push({key: 'met', label: met === 'new' ? 'Not yet met' : 'Already met'});
+  if (met !== 'all') chips.push({key: 'met', label: {new: 'Not yet met', met: 'Already met', fave: 'On my lily pad'}[met]});
   return chips;
 }
 // "Did you mean…?" for a search or link that found nothing: the published frog whose name (or scientific name)
@@ -304,7 +319,7 @@ export function pondRecords(records, frog) {
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
 export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
-const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, company: companies, volume: croakLevels, met: ['new', 'met'], sort: sortKeys};
+const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
   const params = new URLSearchParams();
   for (const [key, param] of Object.entries(linkParams)) {

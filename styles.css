@@ -109,3 +109,11 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .up-now span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#5f8f3e;margin-right:8px;vertical-align:1px}
 .up-now .text-button{margin:0;color:var(--ink);font-weight:600}
 @media print{.up-now{display:none!important}}
+.card-actions{display:flex;align-items:center;gap:2px;flex:none}
+.fave-toggle{background:none;border:1px solid transparent;border-radius:100px;font:inherit;font-size:1.15rem;line-height:1;color:var(--ink);padding:5px 8px;cursor:pointer}
+.fave-toggle:hover{background:#e8ebd9}
+.fave-toggle[aria-pressed="true"]{background:var(--lime);border-color:#b9c94a}
+.fave-toggle.button{font-size:.8rem;line-height:normal;padding:12px 18px;border-color:var(--ink)}
+.profile-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.profile-actions .print-card{margin:0}
+@media print{.profile-actions{display:none!important}}
