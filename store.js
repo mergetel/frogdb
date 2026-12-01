@@ -406,3 +406,10 @@ export function outNow(records, date = new Date()) {
   const line = count ? `${slotGreetings[slot]} where you are, so ${who} probably up and about.` : `${slotGreetings[slot]} where you are, and every frog here is fast asleep. Try again in a few hours.`;
   return {slot, count, line};
 }
+// "Actual size" ruler on a profile: an everyday object of about the same length, picked by closest ratio,
+// and a ruler long enough to hold the frog (8 cm covers every starter frog; bigger custom frogs get a longer one).
+const lookalikes = [[0.7, 'a grain of rice'], [1.5, 'a shirt button'], [2.5, 'a postage stamp'], [3.3, 'a paperclip'], [4.4, 'a bottle cork'], [5, 'an AA battery'], [6, 'a house key'], [8.6, 'a credit card'], [13, 'a teaspoon'], [17, 'a pencil'], [30, 'a school ruler'], [40, 'a baguette, if you’re generous']];
+export function lifeSize(frog) {
+  const [, thing] = lookalikes.reduce((best, item) => Math.abs(Math.log(item[0] / frog.size)) < Math.abs(Math.log(best[0] / frog.size)) ? item : best);
+  return {cm: frog.size, ruler: Math.max(8, Math.ceil(frog.size)), likeness: `About as long as ${thing}.`};
+}
