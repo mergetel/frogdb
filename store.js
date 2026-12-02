@@ -413,3 +413,32 @@ export function lifeSize(frog) {
   const [, thing] = lookalikes.reduce((best, item) => Math.abs(Math.log(item[0] / frog.size)) < Math.abs(Math.log(best[0] / frog.size)) ? item : best);
   return {cm: frog.size, ruler: Math.max(8, Math.ceil(frog.size)), likeness: `About as long as ${thing}.`};
 }
+// "Say it like" guide for a scientific name: split each word into syllables, respell them the way they sound and
+// shout the stressed one, e.g. "Hyla frondosa" becomes "HEE-lah fron-DOH-sah". A friendly best guess, not a ruling.
+const openVowels = {a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo'}, blends = {ae: 'ee', oe: 'ee', au: 'ow'};
+const longEndings = /(os|in|at)(a|us|um)$|ita$|alis$|ura$/; // endings that pull the stress onto the second-to-last syllable
+function sayWord(word) {
+  const w = word.toLowerCase().replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/rh/g, 'r').replace(/ch/g, 'k').replace(/qu/g, 'kw').replace(/c(?=[eiy]|ae|oe)/g, 's').replace(/c/g, 'k').replace(/(?!^y[aeiou])y/g, 'i');
+  const units = w.match(/ae|oe|au|th|[a-z]/g) || [];
+  const isVowel = u => /^[aeiou]/.test(u);
+  if (!units.some(isVowel)) return w;
+  // Each vowel starts a syllable; consonants between two vowels are shared out, keeping blends like "tr" and "pl" together.
+  const syllables = [];
+  let onset = [];
+  units.forEach((u, i) => {
+    if (isVowel(u)) { syllables.push({onset, vowel: u, coda: []}); onset = []; return; }
+    if (!syllables.length) return onset.push(u);
+    const rest = units.slice(i + 1), next = rest.findIndex(isVowel);
+    const blend = next === 1 && /^([bdfgkpt]|th)$/.test(u) && /^[lrw]$/.test(rest[0]);
+    if (next === 0 || blend || onset.length) onset.push(u); else syllables.at(-1).coda.push(u);
+  });
+  const n = syllables.length, penult = syllables[n - 2];
+  const stressed = n < 3 ? 0 : penult.coda.length || blends[penult.vowel] || longEndings.test(w) ? n - 2 : n - 3;
+  return syllables.map((s, i) => {
+    const text = s.onset.join('') + (blends[s.vowel] || (s.coda.length ? s.vowel : openVowels[s.vowel])) + s.coda.join('');
+    return i === stressed ? text.toUpperCase() : text;
+  }).join('-');
+}
+export function sayItLike(scientific) {
+  return String(scientific ?? '').split(/\s+/).map(sayWord).filter(Boolean).join(' ');
+}
