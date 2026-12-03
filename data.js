@@ -79,3 +79,8 @@ export const perches = ['Leaf', 'Stone', 'Log', 'Reed', 'Lily pad', 'Mud'];
 const perch = ['Leaf', 'Stone', 'Log', 'Mud', 'Reed', 'Leaf', 'Leaf', 'Log', 'Stone', 'Log', 'Lily pad', 'Leaf', 'Stone', 'Reed', 'Leaf', 'Log', 'Leaf', 'Stone', 'Lily pad', 'Log', 'Stone', 'Reed', 'Leaf', 'Lily pad', 'Stone', 'Log', 'Leaf', 'Log', 'Stone', 'Leaf', 'Mud', 'Leaf', 'Log', 'Leaf', 'Mud']; // where to look first, matched to each frog's field notes, fictional
 seedFrogs.forEach((f,i)=>f.perch=perch[i]);
 export const perchLabel = p => ({'Leaf': 'Tucked under a big leaf', 'Stone': 'Front row on a sun-warmed stone', 'Log': 'Along a mossy log or old stump', 'Reed': 'Halfway up a reed, swaying', 'Lily pad': 'Afloat on a lily pad', 'Mud': 'A soft patch of mud, firmly claimed'})[p] || '';
+
+export const spaces = ['Skittish', 'Wary', 'Relaxed', 'Bold'];
+const space = ['Relaxed', 'Bold', 'Wary', 'Relaxed', 'Skittish', 'Relaxed', 'Skittish', 'Skittish', 'Relaxed', 'Wary', 'Skittish', 'Bold', 'Wary', 'Bold', 'Relaxed', 'Relaxed', 'Bold', 'Relaxed', 'Wary', 'Relaxed', 'Wary', 'Wary', 'Wary', 'Relaxed', 'Bold', 'Skittish', 'Skittish', 'Wary', 'Bold', 'Relaxed', 'Bold', 'Wary', 'Bold', 'Skittish', 'Bold']; // how close you can get before it leaves, matched to each frog's temperament, fictional
+seedFrogs.forEach((f,i)=>f.space=space[i]);
+export const spaceLabel = s => ({'Skittish': 'Gone at the first footstep', 'Wary': 'Keeps a polite arm’s length', 'Relaxed': 'Lets you lean in for a look', 'Bold': 'May hop onto your boot'})[s] || '';
