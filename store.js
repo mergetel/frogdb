@@ -191,7 +191,10 @@ export function sortFrogs(list, key = 'name') {
     lengths: (a, b) => b.leap / b.size - a.leap / a.size,
     zname: (a, b) => byName(b, a),
     rare: (a, b) => rarityRank(b) - rarityRank(a),
-    common: (a, b) => rarityRank(a) - rarityRank(b)
+    common: (a, b) => rarityRank(a) - rarityRank(b),
+    // Personal space runs skittish to bold, so "boldest first" puts the frogs you can actually get close to at the top.
+    bold: (a, b) => spaces.indexOf(b.space) - spaces.indexOf(a.space),
+    shy: (a, b) => spaces.indexOf(a.space) - spaces.indexOf(b.space)
   };
   const rule = rules[key];
   return [...list].sort((a, b) => (rule ? rule(a, b) : 0) || byName(a, b));
@@ -328,7 +331,7 @@ export function pondRecords(records, frog) {
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
-export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common'];
+export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
 const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
