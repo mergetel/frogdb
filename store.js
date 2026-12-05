@@ -457,3 +457,15 @@ function sayWord(word) {
 export function sayItLike(scientific) {
   return String(scientific ?? '').split(/\s+/).map(sayWord).filter(Boolean).join(' ');
 }
+// Printable spotting checklist: the frogs on screen, in the order shown, as a tick-box list with
+// where to look, when to go and what to listen for. `summary` is the field guide's own result line.
+const checkPerches = {Leaf: 'Under big leaves', Stone: 'On sun-warmed stones', Log: 'Along mossy logs', Reed: 'Halfway up the reeds', 'Lily pad': 'On the lily pads', Mud: 'In the soft mud'};
+export function spottingChecklist(list, summary = '') {
+  if (!list.length) return null;
+  const rows = list.map(f => {
+    const call = String(f.call || '').trim().replace(/[.!?]+$/, '');
+    return {id: f.id, name: f.name, scientific: f.scientific, habitat: f.habitat, look: checkPerches[f.perch] || 'Anywhere it likes', when: `${chipHours[f.active] || 'Any time'}, best in ${String(f.season || 'spring').toLowerCase()}`, listen: call || 'It isn’t telling'};
+  });
+  const goal = list.length === 1 ? 'Tick it' : list.length === 2 ? 'Tick both' : `Tick all ${list.length}`;
+  return {title: 'Spotting checklist', line: summary ? `${summary[0].toUpperCase()}${summary.slice(1)}, to tick off on your next walk.` : '', rows, footer: `Spotted ____ of ${list.length}. ${goal} and you may call yourself a frog finder. The frogs are imaginary; the fresh air is real.`};
+}
