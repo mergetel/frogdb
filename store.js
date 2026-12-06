@@ -39,6 +39,8 @@ function validateRecord(record, i, ids) {
   if (!Number.isInteger(r.croak) || r.croak < 1 || r.croak > 10) throw new Error('Croak volume must be a whole number from 1 to 10.');
   r.move = typeof record.move === 'string' ? record.move.trim() : '';
   if (r.move.length > 100) throw new Error('Signature move must be 100 characters or fewer.');
+  r.namesake = typeof record.namesake === 'string' ? record.namesake.trim() : '';
+  if (r.namesake.length > 160) throw new Error(`Why the name? is ${r.namesake.length} characters long. Please keep it to 160 or fewer.`);
   r.active = record.active === undefined ? 'Dusk' : record.active;
   if (!activeHours.includes(r.active)) throw new Error('Active hours must be Dawn, Daytime, Dusk or Night.');
   r.weather = record.weather === undefined ? 'Mist' : record.weather;
@@ -62,7 +64,10 @@ function validateRecord(record, i, ids) {
 }
 export function loadRecords(storage) {
   const raw = storage.getItem(STORAGE_KEY);
-  return raw === null ? freshRecords() : validateRecords(JSON.parse(raw));
+  if (raw === null) return freshRecords();
+  // Collections saved before "Why the name?" existed borrow the starter frog's story; a cleared one stays cleared.
+  const stored = JSON.parse(raw), seeds = new Map(seedFrogs.map(f => [f.id, f.namesake]));
+  return validateRecords(stored).map((r, i) => 'namesake' in stored[i] || !seeds.has(r.id) ? r : {...r, namesake: seeds.get(r.id)});
 }
 export function saveRecords(storage, records) {
   const valid = validateRecords(records);
