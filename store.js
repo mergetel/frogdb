@@ -1,4 +1,4 @@
-import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, croakLevels, croakLabel, leapLabel, companyLabel, spaceLabel} from './data.js';
+import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, skins, croakLevels, croakLabel, leapLabel, companyLabel, spaceLabel, skinLabel} from './data.js';
 export const STORAGE_KEY = 'frogdb.records.v1';
 export const MET_KEY = 'frogdb.met.v1';
 export const VIEW_KEY = 'frogdb.view.v1';
@@ -55,6 +55,8 @@ function validateRecord(record, i, ids) {
   if (!perches.includes(r.perch)) throw new Error(`Favorite perch must be one of: ${perches.join(', ')}.`);
   r.space = record.space === undefined ? 'Wary' : record.space;
   if (!spaces.includes(r.space)) throw new Error(`Personal space must be one of: ${spaces.join(', ')}.`);
+  r.skin = record.skin === undefined ? 'Smooth' : record.skin;
+  if (!skins.includes(r.skin)) throw new Error(`Skin texture must be one of: ${skins.join(', ')}.`);
   r.leap = record.leap === undefined ? 30 : Number(record.leap);
   if (!Number.isInteger(r.leap) || r.leap < 1 || r.leap > 300) throw new Error('Best leap must be a whole number of centimeters from 1 to 300.');
   r.size = Number(record.size); r.portrait = Number(record.portrait);
@@ -65,9 +67,13 @@ function validateRecord(record, i, ids) {
 export function loadRecords(storage) {
   const raw = storage.getItem(STORAGE_KEY);
   if (raw === null) return freshRecords();
-  // Collections saved before "Why the name?" existed borrow the starter frog's story; a cleared one stays cleared.
-  const stored = JSON.parse(raw), seeds = new Map(seedFrogs.map(f => [f.id, f.namesake]));
-  return validateRecords(stored).map((r, i) => 'namesake' in stored[i] || !seeds.has(r.id) ? r : {...r, namesake: seeds.get(r.id)});
+  // Collections saved before "Why the name?" or "Skin texture" existed borrow the starter frog's value; a cleared story stays cleared.
+  const stored = JSON.parse(raw), seeds = new Map(seedFrogs.map(f => [f.id, f]));
+  return validateRecords(stored).map((r, i) => {
+    const seed = seeds.get(r.id);
+    if (!seed || !stored[i] || typeof stored[i] !== 'object') return r;
+    return {...r, ...('namesake' in stored[i] ? {} : {namesake: seed.namesake}), ...('skin' in stored[i] ? {} : {skin: seed.skin})};
+  });
 }
 export function saveRecords(storage, records) {
   const valid = validateRecords(records);
@@ -91,10 +97,12 @@ const summaryCompanies = {'Loner': 'that keep to themselves', 'Pairs': 'that com
 // Favorite perch phrasing for the result count, e.g. "3 frogs found on a lily pad".
 // Personal space phrasing for the result count, e.g. "4 frogs happy to be seen up close".
 const spaceWords = {'Skittish': 'quick to bolt', 'Wary': 'wary of visitors', 'Relaxed': 'happy to be seen up close', 'Bold': 'bold enough to say hello'};
+// Skin texture phrasing for the result count, e.g. "5 frogs with see-through skin".
+const skinWords = {'Smooth': 'with smooth skin', 'Velvety': 'with velvety skin', 'Bumpy': 'with bumpy skin', 'Ridged': 'with ridged skin', 'See-through': 'with see-through skin'};
 const perchWords = {'Leaf': 'found under a leaf', 'Stone': 'found on a stone', 'Log': 'found on a log', 'Reed': 'found up a reed', 'Lily pad': 'found on a lily pad', 'Mud': 'found in the mud'};
 // Croak volume levels as a compound adjective, for the result count ("3 frogs with a library-whisper croak") and chips.
 const volumeWords = {'Library whisper': 'library-whisper', 'Garden chat': 'garden-chat', 'Porch conversation': 'porch-conversation', 'Dinner-party voice': 'dinner-party', 'Room-filling': 'room-filling'};
-export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const noun = count === 1 ? 'frog' : 'frogs';
   const kind = `${size === 'Any size' ? '' : `${size.toLowerCase()} `}${rarity === 'Any rarity' ? '' : `${rarity.toLowerCase()} `}${color === 'Any color' ? '' : `${color.toLowerCase()} `}`;
   const place = habitat === 'All habitats' ? '' : ` in the ${habitat.toLowerCase()}`;
@@ -105,12 +113,13 @@ export function resultSummary(count, {query = '', habitat = 'All habitats', rari
   const time = season === 'Any season' ? '' : ` best seen in ${season.toLowerCase()}`;
   const seat = perch === 'Any perch' ? '' : ` ${perchWords[perch]}`;
   const near = space === 'Any distance' ? '' : ` ${spaceWords[space]}`;
+  const feel = skin === 'Any texture' ? '' : ` ${skinWords[skin]}`;
   const crowd = company === 'Any company' ? '' : ` ${(count === 1 ? summaryCompany : summaryCompanies)[company]}`;
   const voice = volume === 'Any volume' ? '' : ` with a ${volumeWords[volume]} croak`;
-  return `${count} ${kind}${noun}${place}${when}${time}${sky}${seat}${near}${crowd}${voice}${term}${seen}`;
+  return `${count} ${kind}${noun}${place}${when}${time}${sky}${seat}${near}${feel}${crowd}${voice}${term}${seen}`;
 }
 // Names the filters in play and suggests which to drop, so an empty result says what to change.
-export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const active = [];
   if (query.trim()) active.push(`the search for “${query.trim()}”`);
   if (habitat !== 'All habitats') active.push(`the ${habitat.toLowerCase()} habitat`);
@@ -122,6 +131,7 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (season !== 'Any season') active.push(`the best season filter (${season.toLowerCase()})`);
   if (perch !== 'Any perch') active.push(`the favorite perch filter (${perch.toLowerCase()})`);
   if (space !== 'Any distance') active.push(`the personal space filter (${space.toLowerCase()})`);
+  if (skin !== 'Any texture') active.push(`the skin texture filter (${skin.toLowerCase()})`);
   if (company !== 'Any company') active.push(`the company filter (${company.toLowerCase()})`);
   if (volume !== 'Any volume') active.push(`the croak volume filter (${volume.toLowerCase()})`);
   if (met !== 'all') active.push({new: 'the “not yet met” filter', met: 'the “already met” filter', fave: 'the “on my lily pad” filter'}[met]);
@@ -146,6 +156,7 @@ export function compareFrogs(a, b) {
     {label: 'Best season', a: a.season, b: b.season, note: a.season === b.season ? 'Same time of year' : ''},
     {label: 'Favorite perch', a: a.perch, b: b.perch, note: a.perch === b.perch ? 'Might have to share' : ''},
     {label: 'Personal space', a: a.space, b: b.space, note: a.space === b.space ? 'Same comfort zone' : ''},
+    {label: 'Skin texture', a: a.skin, b: b.skin, note: a.skin === b.skin ? 'Matching outfits' : ''},
     {label: 'Personality', a: a.temperament, b: b.temperament, note: ''},
     {label: 'Favorite food', a: a.diet, b: b.diet, note: ''},
     {label: 'Call', a: a.call, b: b.call, note: ''},
@@ -266,8 +277,9 @@ export function recentFrogs(records, recent, skip = '') {
 const chipCompany = {'Loner': 'Keeps to itself', 'Pairs': 'Comes in pairs', 'Small gang': 'Small gangs', 'Big chorus': 'Big choruses'};
 const chipPerch = {'Leaf': 'Under leaves', 'Stone': 'On stones', 'Log': 'On logs', 'Reed': 'Up reeds', 'Lily pad': 'On lily pads', 'Mud': 'In the mud'};
 const chipSpace = {'Skittish': 'Quick to bolt', 'Wary': 'Keeps its distance', 'Relaxed': 'Fine up close', 'Bold': 'Bold as brass'};
+const chipSkin = {'Smooth': 'Smooth-skinned', 'Velvety': 'Velvety', 'Bumpy': 'Bumpy', 'Ridged': 'Ridged', 'See-through': 'See-through'};
 const chipHours = {Dawn: 'Out at dawn', Daytime: 'Out by day', Dusk: 'Out at dusk', Night: 'Out at night'};
-export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
+export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
   const chips = [];
   if (query.trim()) chips.push({key: 'query', label: `Search: “${query.trim()}”`});
   if (habitat !== 'All habitats') chips.push({key: 'habitat', label: habitat});
@@ -279,6 +291,7 @@ export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any
   if (season !== 'Any season') chips.push({key: 'season', label: `Best in ${season.toLowerCase()}`});
   if (perch !== 'Any perch') chips.push({key: 'perch', label: chipPerch[perch] || perch});
   if (space !== 'Any distance') chips.push({key: 'space', label: chipSpace[space] || space});
+  if (skin !== 'Any texture') chips.push({key: 'skin', label: chipSkin[skin] || skin});
   if (company !== 'Any company') chips.push({key: 'company', label: chipCompany[company] || company});
   if (volume !== 'Any volume') chips.push({key: 'volume', label: `${volumeWords[volume][0].toUpperCase()}${volumeWords[volume].slice(1)} croak`});
   if (met !== 'all') chips.push({key: 'met', label: {new: 'Not yet met', met: 'Already met', fave: 'On my lily pad'}[met]});
@@ -335,10 +348,10 @@ export function pondRecords(records, frog) {
 }
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
-export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
+export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
 export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy'];
-const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
-const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
+const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
+const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
   const params = new URLSearchParams();
   for (const [key, param] of Object.entries(linkParams)) {
@@ -396,6 +409,7 @@ export function glossary(frog) {
     ['Active hours', `When it is most likely to be out and about. The rest of the time, assume it is napping somewhere damp. This one comes out ${tipHours[frog.active]}.`],
     ['Company kept', `How many of its own kind it is usually seen with: ${companies.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${companyLabel(frog.company).toLowerCase()}.`],
     ['Personal space', `How close you can get before it leaves: ${spaces.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${spaceLabel(frog.space).toLowerCase()}.`],
+    ['Skin texture', `How its skin looks up close (looking only, please; no poking): ${skins.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${skinLabel(frog.skin).toLowerCase()}.`],
     ['Croak volume', `A 1 to 10 scale, two points per step: ${croakLevels.join(', ').toLowerCase()}. Its ${frog.croak} puts it at ${croak}.`],
     ['Best leap', `Its longest single hop, in centimeters. Under 20 cm is a polite shuffle, 120 cm or more is an absolute show-off. Its ${frog.leap} cm makes it ${article(leap)} ${leap}.`]
   ].map(([term, meaning]) => ({term, meaning}));
