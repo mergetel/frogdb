@@ -195,7 +195,14 @@ export function bodyLengths(frog) {
 }
 // Orders frogs for the field guide; ties always fall back to A to Z so the order never shuffles.
 const rarityRank = f => ['Common', 'Uncommon', 'Rare'].indexOf(f.rarity);
-export function sortFrogs(list, key = 'name') {
+// "In season now": the visitor's calendar month picks a season (March to May is spring, and so on round the year).
+export function seasonNow(date = new Date()) {
+  return seasons[Math.floor((date.getMonth() + 10) % 12 / 3)];
+}
+// How many seasons until this frog's best one comes round: 0 means it's in season now, 3 means it only just finished.
+const seasonsAway = (frog, now) => (seasons.indexOf(frog.season) - seasons.indexOf(now) + 4) % 4;
+export function sortFrogs(list, key = 'name', date = new Date()) {
+  const now = seasonNow(date);
   const byName = (a, b) => a.name.localeCompare(b.name);
   const rules = {
     size: (a, b) => a.size - b.size,
@@ -210,7 +217,9 @@ export function sortFrogs(list, key = 'name') {
     common: (a, b) => rarityRank(a) - rarityRank(b),
     // Personal space runs skittish to bold, so "boldest first" puts the frogs you can actually get close to at the top.
     bold: (a, b) => spaces.indexOf(b.space) - spaces.indexOf(a.space),
-    shy: (a, b) => spaces.indexOf(a.space) - spaces.indexOf(b.space)
+    shy: (a, b) => spaces.indexOf(a.space) - spaces.indexOf(b.space),
+    // Frogs at their best right now come first, then whoever's season is next, so the top of the guide is worth a walk today.
+    season: (a, b) => seasonsAway(a, now) - seasonsAway(b, now)
   };
   const rule = rules[key];
   return [...list].sort((a, b) => (rule ? rule(a, b) : 0) || byName(a, b));
@@ -349,7 +358,7 @@ export function pondRecords(records, frog) {
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
-export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy'];
+export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
 const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
