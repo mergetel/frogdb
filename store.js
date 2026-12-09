@@ -140,7 +140,7 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (met === 'new' && active.length === 1) return 'You’ve met every frog in the pond. Pick “Any frog” to visit your favorites again.';
   return `Nothing matches ${active.join(' + ')}. Try dropping one, or clear them all.`;
 }
-// Side-by-side rows for two frogs; size, croak and leap rows say which frog wins, ties say so.
+// Side-by-side rows for two frogs; size, croak and leap rows say which frog wins, ties say so. `same` marks rows where both frogs give the same answer.
 export function compareFrogs(a, b) {
   const edge = (x, y, word) => x === y ? 'A dead heat' : `${x > y ? a.name : b.name} is ${word}`;
   return [
@@ -161,7 +161,20 @@ export function compareFrogs(a, b) {
     {label: 'Favorite food', a: a.diet, b: b.diet, note: ''},
     {label: 'Call', a: a.call, b: b.call, note: ''},
     {label: 'Signature move', a: a.move || '—', b: b.move || '—', note: ''}
-  ];
+  ].map(row => ({...row, same: row.a === row.b}));
+}
+// "Common ground" for a comparison: what two frogs agree on, in one sentence, plus how many rows differ.
+// Two blank answers ("—") match but aren't worth bragging about, so they stay out of the sentence.
+export function commonGround(rows) {
+  const shared = rows.filter(r => r.same && r.a !== '—').map(r => r.label);
+  const differ = rows.filter(r => !r.same).length;
+  const names = shared.map(l => l.toLowerCase());
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  const line = !differ ? 'These two agree on everything. Possibly one frog in two hats.'
+    : !shared.length ? 'These two agree on nothing at all. Opposites, as frogs go.'
+    : shared.length === 1 ? `These two agree on one thing: ${list}.`
+    : `These two agree on ${shared.length} things: ${list}.`;
+  return {shared, differ, hidden: rows.length - differ, line};
 }
 // Frogs this browser has visited, kept apart from the collection so a bad value can never corrupt frog records.
 export function loadMet(storage) {

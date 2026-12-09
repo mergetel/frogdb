@@ -15,6 +15,9 @@
 .compare-row{display:grid;grid-template-columns:130px 1fr 1fr;gap:6px 22px;padding:14px 0;border-top:1px solid var(--line);align-items:start}.compare-label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .compare-head{border-top:0;align-items:end}.compare-head a{display:flex;flex-direction:column;gap:10px;font-family:Fraunces,serif;font-size:1.15rem}.compare-head .portrait{aspect-ratio:1;border-radius:14px}
 .compare-note{grid-column:2/4;font-size:.82rem;font-style:normal;background:var(--lime);justify-self:start;padding:3px 10px;border-radius:100px}
+.common-ground{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 6px;padding:12px 0 12px 16px;border-left:4px solid var(--lime)}.common-ground p{flex:1 1 300px;line-height:1.5}.common-ground strong{display:block;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}.common-ground .button{font-size:.84rem;padding:9px 16px}.common-ground .button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.diff-status{min-height:1.5em;margin:0 0 14px;font-size:.84rem;color:var(--muted)}.compare-table.diff-only .compare-row.same{display:none}
+@media print{.common-ground .button,.diff-status{display:none}}
 @media(max-width:700px){.compare h1{font-size:2.2rem}.compare-row{grid-template-columns:90px 1fr 1fr;gap:6px 12px}.compare-note{grid-column:1/4}}
 
 .card-photo{position:relative}.met-stamp{position:absolute;left:12px;bottom:12px;background:var(--lime);font-size:.73rem;font-weight:600;padding:6px 10px;border-radius:100px}@media(max-width:640px){.met-stamp{font-size:.64rem;left:8px;bottom:8px}}
