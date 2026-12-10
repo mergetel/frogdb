@@ -237,6 +237,38 @@ export function sortFrogs(list, key = 'name', date = new Date()) {
   const rule = rules[key];
   return [...list].sort((a, b) => (rule ? rule(a, b) : 0) || byName(a, b));
 }
+// "Sorted how?" caption under the field guide filters: names the order in plain words and says who is first and last
+// (or, for rarity, personal space and season, how many frogs sit in each group). Expects the list already in that order.
+const sortLeads = {name: 'A to Z', zname: 'Z to A', size: 'Smallest first', big: 'Biggest first', loud: 'Loudest first', quiet: 'Quietest first', far: 'Farthest leapers first', near: 'Shortest leapers first', lengths: 'Most body lengths per hop first', rare: 'Rarest first', common: 'Most common first', bold: 'Boldest first', shy: 'Shyest first'};
+const sortMeasures = {
+  size: [f => f.size, f => `${f.size} cm`], big: [f => f.size, f => `${f.size} cm`],
+  loud: [f => f.croak, f => `croak ${f.croak} of 10`], quiet: [f => f.croak, f => `croak ${f.croak} of 10`],
+  far: [f => f.leap, f => `${f.leap} cm`], near: [f => f.leap, f => `${f.leap} cm`],
+  lengths: [f => f.leap / f.size, f => `${bodyLengths(f)}× its own length`]
+};
+const sortGroups = {rare: f => f.rarity, common: f => f.rarity, bold: f => f.space, shy: f => f.space, season: f => f.season};
+export function sortCaption(list, key = 'name', {date = new Date(), shelved = false} = {}) {
+  if (list.length < 2) return '';
+  const lead = key === 'season' ? `In season now (${seasonNow(date).toLowerCase()}) first` : sortLeads[key] || sortLeads.name;
+  // "By habitat" restarts the order on every shelf, so there is no single first and last frog to name.
+  if (shelved) return `${lead}, within each habitat shelf.`;
+  const first = list[0], last = list.at(-1);
+  if (sortMeasures[key]) {
+    const [value, words] = sortMeasures[key];
+    if (value(first) === value(last)) return `${lead}, but it’s a dead heat at ${words(first)}, so they line up A to Z.`;
+    return `${lead}: ${first.name} tops the list at ${words(first)}, and ${last.name} brings up the rear at ${words(last)}.`;
+  }
+  if (sortGroups[key]) {
+    const groups = [];
+    for (const frog of list) {
+      const word = String(sortGroups[key](frog)).toLowerCase();
+      if (groups.at(-1)?.word === word) groups.at(-1).count++; else groups.push({word, count: 1});
+    }
+    if (groups.length === 1) return `${lead}, but all ${list.length} here are ${groups[0].word}${key === 'season' ? ' frogs' : ''}, so they line up A to Z.`;
+    return `${lead}: ${groups.map(g => `${g.count} ${g.word}`).join(', then ')}.`;
+  }
+  return `${lead}: from ${first.name} to ${last.name}.`;
+}
 // Remembers whether the field guide is a photo grid, a compact list or grouped by habitat; anything unexpected means the grid.
 export const views = ['grid', 'list', 'habitat'];
 const knownView = view => views.includes(view) ? view : 'grid';
