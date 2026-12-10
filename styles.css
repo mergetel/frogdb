@@ -93,6 +93,10 @@
 .chip:focus-visible{outline:3px solid #8051b3;outline-offset:2px}
 .filter-chips .text-button{margin:0 0 0 6px}
 @media print{.filter-chips{display:none!important}}
+.sort-caption{margin:-14px 0 26px;font-size:.92rem;color:var(--muted)}
+.sort-caption:empty{display:none}
+.filter-chips:not(:empty)+.sort-caption{margin-top:-14px}
+@media print{.sort-caption{display:none!important}}
 .did-you-mean{font-size:.92rem}.did-you-mean a{font-weight:600;text-decoration:underline;text-underline-offset:3px}.did-you-mean a:hover{color:#567226}.empty .did-you-mean,.not-found .did-you-mean{margin-top:-10px}
 .passport{margin:-20px 0 50px;padding:18px 22px;border:1px dashed var(--ink);border-radius:var(--radius);background:#fffef9}
 .passport-heading{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}
