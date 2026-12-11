@@ -92,3 +92,8 @@ export const skins = ['Smooth', 'Velvety', 'Bumpy', 'Ridged', 'See-through'];
 const skin = ['Ridged', 'See-through', 'Bumpy', 'Smooth', 'Smooth', 'Velvety', 'See-through', 'Bumpy', 'Smooth', 'Bumpy', 'Velvety', 'Smooth', 'Smooth', 'Smooth', 'Bumpy', 'Ridged', 'Smooth', 'Velvety', 'Smooth', 'Ridged', 'Velvety', 'Bumpy', 'Velvety', 'Smooth', 'Bumpy', 'Velvety', 'Smooth', 'Velvety', 'Smooth', 'Bumpy', 'Bumpy', 'Velvety', 'Smooth', 'See-through', 'Smooth']; // how its skin looks up close, matched to each frog's field notes, fictional
 seedFrogs.forEach((f,i)=>f.skin=skin[i]);
 export const skinLabel = s => ({'Smooth': 'Smooth as a river pebble', 'Velvety': 'Soft and matte, like a peach', 'Bumpy': 'Covered in little bumps', 'Ridged': 'Ridges you could trace with a pencil', 'See-through': 'Clear enough to see daylight through'})[s] || '';
+
+export const swims = ['Stays dry', 'Paddler', 'Floater', 'Diver', 'Skimmer'];
+const swim = ['Stays dry', 'Paddler', 'Stays dry', 'Floater', 'Skimmer', 'Stays dry', 'Paddler', 'Stays dry', 'Skimmer', 'Paddler', 'Paddler', 'Stays dry', 'Diver', 'Skimmer', 'Stays dry', 'Floater', 'Paddler', 'Paddler', 'Floater', 'Stays dry', 'Diver', 'Floater', 'Stays dry', 'Floater', 'Diver', 'Stays dry', 'Skimmer', 'Paddler', 'Skimmer', 'Paddler', 'Floater', 'Stays dry', 'Diver', 'Paddler', 'Diver']; // what it does when it meets water, matched to each frog's field notes, fictional
+seedFrogs.forEach((f,i)=>f.swim=swim[i]);
+export const swimLabel = s => ({'Stays dry': 'Keeps its feet dry on principle', 'Paddler': 'An earnest froggy paddle', 'Floater': 'Drifts with only its eyes showing', 'Diver': 'Goes under and takes its time coming back', 'Skimmer': 'Skips across the top like a tossed pebble'})[s] || '';
