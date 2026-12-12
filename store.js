@@ -296,6 +296,22 @@ export function savedMessage(frog, isNew) {
 export function deletedMessage(frog) {
   return `${frog.name.trim() || 'The frog'} hopped out of your collection.`;
 }
+// Browser-tab titles: each page says what's on it, so a row of FrogDB tabs, a bookmark or the back-button list can be told apart.
+// The field guide names its filters ("3 rare frogs in the wetland"); the editor leads with ✎ while there are unsaved changes.
+export function pageTitle(page, {frog, other, summary = '', unsaved = false} = {}) {
+  const name = f => f?.name?.trim() || 'Unnamed frog';
+  const pencil = unsaved ? '✎ Unsaved: ' : '';
+  const titles = {
+    guide: summary ? `${summary} · Field guide` : 'Field guide',
+    frog: name(frog),
+    compare: `${name(frog)} vs ${name(other)}`,
+    admin: 'Manage frogs',
+    new: `${pencil}${frog?.name?.trim() ? `Adding ${frog.name.trim()}` : 'A new frog'} · Manage frogs`,
+    edit: `${pencil}Editing ${name(frog)} · Manage frogs`,
+    missing: 'This frog hopped away',
+  };
+  return `${titles[page] || titles.guide} · FrogDB`;
+}
 // Pond neighbors for a profile: other published frogs from the same habitat, nearest in rarity, hours and size first.
 export function pondNeighbors(records, frog, limit = 3) {
   const closeness = f => (f.rarity === frog.rarity ? 0 : 10) + (f.active === frog.active ? 0 : 5) + Math.abs(f.size - frog.size);

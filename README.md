@@ -21,6 +21,8 @@ Open http://127.0.0.1:4173. The server listens only on your computer.
 - `#/admin/new` — add a frog, choose a portrait, save as draft or published.
 - `#/admin/edit/fern-brow` — edit an existing frog.
 
+Every page sets its own browser-tab title, so a row of FrogDB tabs can be told apart: a profile shows the frog’s name, the compare page shows “A vs B”, a filtered field guide names its filters (“3 rare frogs in the wetland · Field guide · FrogDB”), and the editor leads with “✎ Unsaved:” while there are changes to save.
+
 Each frog page has a **Print trading card** button; printing hides the site chrome and leaves a single-page card.
 
 Only published records appear in the public catalog. New frogs default to draft. All starter frogs are published.
