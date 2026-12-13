@@ -103,10 +103,16 @@ const spaceWords = {'Skittish': 'quick to bolt', 'Wary': 'wary of visitors', 'Re
 const skinWords = {'Smooth': 'with smooth skin', 'Velvety': 'with velvety skin', 'Bumpy': 'with bumpy skin', 'Ridged': 'with ridged skin', 'See-through': 'with see-through skin'};
 // Swimming style phrasing for the result count, e.g. "6 frogs usually found floating".
 const swimWords = {'Stays dry': 'happiest on dry land', 'Paddler': 'partial to a paddle', 'Floater': 'usually found floating', 'Diver': 'prone to diving', 'Skimmer': 'seen skimming the surface'};
+// "On the menu": groups each frog's free-text favorite food into a few courses, so the field guide can be filtered by snack.
+// Matching on words (not a fixed list) means frogs added in admin land on the menu too. A frog can sit under more than one course.
+export const menuCourses = ['Moths', 'Beetles', 'Flies & midges', 'Crickets', 'Ants & termites', 'Water bugs', 'Leaf-litter critters'];
+const courseWords = {'Moths': /moth|lacewing/i, 'Beetles': /beetle/i, 'Flies & midges': /(?<!dragon)fl(?:y|ies)\b|midge|gnat|mosquito/i, 'Crickets': /cricket|katydid/i, 'Ants & termites': /\bants?\b|termite/i, 'Water bugs': /larva|nymph|water/i, 'Leaf-litter critters': /springtail|\bmites?\b|woodl|worm|leaf/i};
+export const onMenu = (frog, course) => course === 'Any snack' || Boolean(courseWords[course]?.test(String(frog?.diet ?? '')));
+export const menuOf = frog => menuCourses.filter(course => onMenu(frog, course));
 const perchWords = {'Leaf': 'found under a leaf', 'Stone': 'found on a stone', 'Log': 'found on a log', 'Reed': 'found up a reed', 'Lily pad': 'found on a lily pad', 'Mud': 'found in the mud'};
 // Croak volume levels as a compound adjective, for the result count ("3 frogs with a library-whisper croak") and chips.
 const volumeWords = {'Library whisper': 'library-whisper', 'Garden chat': 'garden-chat', 'Porch conversation': 'porch-conversation', 'Dinner-party voice': 'dinner-party', 'Room-filling': 'room-filling'};
-export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const noun = count === 1 ? 'frog' : 'frogs';
   const kind = `${size === 'Any size' ? '' : `${size.toLowerCase()} `}${rarity === 'Any rarity' ? '' : `${rarity.toLowerCase()} `}${color === 'Any color' ? '' : `${color.toLowerCase()} `}`;
   const place = habitat === 'All habitats' ? '' : ` in the ${habitat.toLowerCase()}`;
@@ -119,12 +125,13 @@ export function resultSummary(count, {query = '', habitat = 'All habitats', rari
   const near = space === 'Any distance' ? '' : ` ${spaceWords[space]}`;
   const feel = skin === 'Any texture' ? '' : ` ${skinWords[skin]}`;
   const stroke = swim === 'Any swimmer' ? '' : ` ${swimWords[swim]}`;
+  const snack = menu === 'Any snack' ? '' : ` that snack on ${menu.toLowerCase()}`;
   const crowd = company === 'Any company' ? '' : ` ${(count === 1 ? summaryCompany : summaryCompanies)[company]}`;
   const voice = volume === 'Any volume' ? '' : ` with a ${volumeWords[volume]} croak`;
-  return `${count} ${kind}${noun}${place}${when}${time}${sky}${seat}${near}${feel}${stroke}${crowd}${voice}${term}${seen}`;
+  return `${count} ${kind}${noun}${place}${when}${time}${sky}${seat}${near}${feel}${stroke}${snack}${crowd}${voice}${term}${seen}`;
 }
 // Names the filters in play and suggests which to drop, so an empty result says what to change.
-export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const active = [];
   if (query.trim()) active.push(`the search for “${query.trim()}”`);
   if (habitat !== 'All habitats') active.push(`the ${habitat.toLowerCase()} habitat`);
@@ -138,6 +145,7 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (space !== 'Any distance') active.push(`the personal space filter (${space.toLowerCase()})`);
   if (skin !== 'Any texture') active.push(`the skin texture filter (${skin.toLowerCase()})`);
   if (swim !== 'Any swimmer') active.push(`the swimming style filter (${swim.toLowerCase()})`);
+  if (menu !== 'Any snack') active.push(`the menu filter (${menu.toLowerCase()})`);
   if (company !== 'Any company') active.push(`the company filter (${company.toLowerCase()})`);
   if (volume !== 'Any volume') active.push(`the croak volume filter (${volume.toLowerCase()})`);
   if (met !== 'all') active.push({new: 'the “not yet met” filter', met: 'the “already met” filter', fave: 'the “on my lily pad” filter'}[met]);
@@ -357,7 +365,7 @@ const chipSpace = {'Skittish': 'Quick to bolt', 'Wary': 'Keeps its distance', 'R
 const chipSkin = {'Smooth': 'Smooth-skinned', 'Velvety': 'Velvety', 'Bumpy': 'Bumpy', 'Ridged': 'Ridged', 'See-through': 'See-through'};
 const chipSwim = {'Stays dry': 'Stays dry', 'Paddler': 'Paddlers', 'Floater': 'Floaters', 'Diver': 'Divers', 'Skimmer': 'Skimmers'};
 const chipHours = {Dawn: 'Out at dawn', Daytime: 'Out by day', Dusk: 'Out at dusk', Night: 'Out at night'};
-export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
+export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', menu = 'Any snack', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
   const chips = [];
   if (query.trim()) chips.push({key: 'query', label: `Search: “${query.trim()}”`});
   if (habitat !== 'All habitats') chips.push({key: 'habitat', label: habitat});
@@ -371,6 +379,7 @@ export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any
   if (space !== 'Any distance') chips.push({key: 'space', label: chipSpace[space] || space});
   if (skin !== 'Any texture') chips.push({key: 'skin', label: chipSkin[skin] || skin});
   if (swim !== 'Any swimmer') chips.push({key: 'swim', label: chipSwim[swim] || swim});
+  if (menu !== 'Any snack') chips.push({key: 'menu', label: `Eats ${menu.toLowerCase()}`});
   if (company !== 'Any company') chips.push({key: 'company', label: chipCompany[company] || company});
   if (volume !== 'Any volume') chips.push({key: 'volume', label: `${volumeWords[volume][0].toUpperCase()}${volumeWords[volume].slice(1)} croak`});
   if (met !== 'all') chips.push({key: 'met', label: {new: 'Not yet met', met: 'Already met', fave: 'On my lily pad'}[met]});
@@ -427,10 +436,10 @@ export function pondRecords(records, frog) {
 }
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
-export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
+export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
 export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season'];
-const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
-const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
+const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
+const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
   const params = new URLSearchParams();
   for (const [key, param] of Object.entries(linkParams)) {
