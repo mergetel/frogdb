@@ -342,6 +342,26 @@ export function spottingTip(frog) {
   const near = tipSpaces[frog.space] ? ` ${tipSpaces[frog.space]}` : '';
   return `Try the ${frog.habitat.toLowerCase()} ${tipHours[frog.active]}, ${sky}.${look}${near}${listen} ${tipOdds[frog.rarity]}`;
 }
+// "Easily mistaken for" on a profile: published frogs of the same main color, most alike first, each with the quickest way to tell the two apart.
+// Clues run from what you can see on the frog, to where and when you found it, to what you can hear.
+const lower = s => `${s[0].toLowerCase()}${s.slice(1)}`;
+export function tellApart(frog, other) {
+  if (frog.skin !== other.skin) return `Look closely: this one is ${frog.skin.toLowerCase()}, that one ${other.skin.toLowerCase()}.`;
+  if (Math.abs(frog.size - other.size) >= 1.5) return `Size it up: this one is ${frog.size} cm, that one ${other.size} cm.`;
+  if (frog.habitat !== other.habitat) return `Check where you’re standing: this one keeps to the ${frog.habitat.toLowerCase()}, that one to the ${other.habitat.toLowerCase()}.`;
+  if (frog.active !== other.active) return `Check the clock: this one comes out ${tipHours[frog.active]}, that one ${tipHours[other.active]}.`;
+  if (Math.abs(frog.croak - other.croak) >= 3) return `Listen: this one is ${frog.croak > other.croak ? 'much louder' : 'much quieter'}, ${frog.croak} of 10 against ${other.croak}.`;
+  const call = f => lower(f.call.trim().replace(/[.!?]+$/, ''));
+  return `Listen for the call: this one makes ${call(frog)}, that one ${call(other)}.`;
+}
+export function mistakenFor(records, frog, limit = 2) {
+  const likeness = f => Math.abs(f.size - frog.size) + (f.habitat === frog.habitat ? 0 : 1) + (f.skin === frog.skin ? 0 : 1);
+  return records
+    .filter(f => f.status === 'published' && f.id !== frog.id && f.color === frog.color)
+    .sort((a, b) => likeness(a) - likeness(b) || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map(f => ({frog: f, tell: tellApart(frog, f)}));
+}
 // Recently visited frogs, newest first. A revisit hops back to the front; the shelf keeps the last few only.
 export function loadRecent(storage) {
   try {
