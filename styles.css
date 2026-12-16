@@ -11,6 +11,10 @@
 @media(max-width:700px){.daily{gap:14px;padding-right:16px}.daily-photo{width:64px}.daily-copy strong{font-size:1.2rem}}
 
 .compare-picker{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:26px 0 8px}.compare-picker label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600}.compare-picker select{min-width:220px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.compare-lineup{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 24px;padding:16px 18px;border:1px solid var(--line);border-radius:16px}
+.compare-lineup label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600;flex:1 1 200px}
+.compare-lineup select{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.compare-lineup .swap-sides{align-self:center;margin:0;color:var(--ink);font-weight:600;font-size:.9rem;white-space:nowrap}
 .compare{max-width:900px;padding:30px 0 60px}.compare h1{font-family:Fraunces,serif;font-size:3rem;margin:.3em 0 .1em}.compare-lede{color:var(--muted);margin:0 0 28px}
 .compare-row{display:grid;grid-template-columns:130px 1fr 1fr;gap:6px 22px;padding:14px 0;border-top:1px solid var(--line);align-items:start}.compare-label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .compare-head{border-top:0;align-items:end}.compare-head a{display:flex;flex-direction:column;gap:10px;font-family:Fraunces,serif;font-size:1.15rem}.compare-head .portrait{aspect-ratio:1;border-radius:14px}
@@ -43,7 +47,7 @@
 @media(max-width:700px){.collection .section-heading{flex-direction:column;align-items:flex-start}.heading-tools{align-items:flex-start}.view-toggle button{padding:7px 11px;font-size:.72rem}}
 
 .print-card{margin:0 0 18px}
-@media print{@page{margin:14mm}body{background:#fff}.skip,.site-header,footer,#toast,.back,.print-card,.compare-picker,.frog-pager,.text-link{display:none!important}main{padding:0;max-width:none}.detail{display:block;max-width:120mm;margin:0 auto;border:2px solid #173e32;border-radius:18px;padding:10mm;break-inside:avoid}.detail .portrait{width:100%;max-width:none}.detail .attributes{margin-top:6mm}.detail .fine-print{margin-top:6mm}}
+@media print{@page{margin:14mm}body{background:#fff}.skip,.site-header,footer,#toast,.back,.print-card,.compare-picker,.compare-lineup,.frog-pager,.text-link{display:none!important}main{padding:0;max-width:none}.detail{display:block;max-width:120mm;margin:0 auto;border:2px solid #173e32;border-radius:18px;padding:10mm;break-inside:avoid}.detail .portrait{width:100%;max-width:none}.detail .attributes{margin-top:6mm}.detail .fine-print{margin-top:6mm}}
 .pond-records{margin:0 0 6px}
 .pond-records h2{font-size:.76rem;font-family:'DM Sans',sans-serif;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
 .pond-records p{font-size:.84rem;color:var(--muted);margin:-4px 0 10px;line-height:1.5}
