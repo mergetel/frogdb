@@ -1,4 +1,4 @@
-import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, skins, swims, markings, croakLevels, croakLabel, leapLabel, companyLabel, spaceLabel, skinLabel, swimLabel, markingLabel} from './data.js';
+import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, skins, swims, markings, croakLevels, croakLabel, leapLabel, companyLabel, seasonLabel, perchLabel, spaceLabel, skinLabel, swimLabel, markingLabel} from './data.js';
 export const STORAGE_KEY = 'frogdb.records.v1';
 export const MET_KEY = 'frogdb.met.v1';
 export const VIEW_KEY = 'frogdb.view.v1';
@@ -95,6 +95,16 @@ export function frogOfTheDay(records, date = new Date()) {
 // Size classes for the field guide filter; boundaries are in the same (invented) units as a frog's size.
 export const sizeClasses = ['Pocket-sized', 'Palm-sized', 'Hand-filling'];
 export function sizeClass(size) { return size < 3.5 ? sizeClasses[0] : size < 5.5 ? sizeClasses[1] : sizeClasses[2]; }
+// "Visitors will read": the profile line an editor field turns into, previewed live under the field so nobody picks "Wary" blind.
+const readsAsLabels = {season: seasonLabel, perch: perchLabel, space: spaceLabel, skin: skinLabel, swim: swimLabel, markings: markingLabel, company: companyLabel};
+export function readsAs(field, value) {
+  const n = Number(value), whole = Number.isInteger(n), filled = String(value ?? '').trim() !== '';
+  if (field === 'size') return filled && n >= 0.1 && n <= 40 ? `${n} cm, filed under ${sizeClass(n)}` : '';
+  if (field === 'croak') return filled && whole && n >= 1 && n <= 10 ? `${n} of 10 · ${croakLabel(n)}` : '';
+  if (field === 'leap') return filled && whole && n >= 1 && n <= 300 ? `${n} cm · ${leapLabel(n)}` : '';
+  const line = readsAsLabels[field]?.(value);
+  return line ? `${value} · ${line}` : '';
+}
 // "Company kept" phrasing for the result count, singular and plural, e.g. "2 frogs that roam in small gangs".
 const summaryCompany = {'Loner': 'that keeps to itself', 'Pairs': 'that comes in pairs', 'Small gang': 'that roams in a small gang', 'Big chorus': 'that sings in a big chorus'};
 const summaryCompanies = {'Loner': 'that keep to themselves', 'Pairs': 'that come in pairs', 'Small gang': 'that roam in small gangs', 'Big chorus': 'that sing in big choruses'};
