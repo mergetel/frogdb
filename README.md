@@ -19,7 +19,7 @@ Open http://127.0.0.1:4173. The server listens only on your computer.
 - `#/compare/fern-brow/lemon-marsh` — two frogs side by side (pick the second from **Compare with** on any profile). A “Common ground” line says what the pair agree on (“These two agree on 3 things: habitat, rarity and best season.”), and **Show just the differences** tucks away the rows where both frogs give the same answer, so only what sets them apart is left; press it again to show all rows. A “Change the lineup” bar above the table swaps either frog for any other from two dropdowns (**Compare these two**) or flips them with **⇄ Swap sides**, so you can line up a whole tournament of frogs without leaving the page.
 - `#/admin` — collection management, status filters, deletion with confirmation, JSON export/import.
 - `#/admin/new` — add a frog, choose a portrait, save as draft or published.
-- `#/admin/edit/fern-brow` — edit an existing frog.
+- `#/admin/edit/fern-brow` — edit an existing frog. In the editor, each scale and number shows a live “Visitors will read” line with the exact wording the profile will use (“Visitors will read: Wary · Keeps a polite arm’s length”, “7 of 10 · Dinner-party voice”), so picking “Bold” or a croak of 9 is never a guess.
 
 Every page sets its own browser-tab title, so a row of FrogDB tabs can be told apart: a profile shows the frog’s name, the compare page shows “A vs B”, a filtered field guide names its filters (“3 rare frogs in the wetland · Field guide · FrogDB”), and the editor leads with “✎ Unsaved:” while there are changes to save.
 
