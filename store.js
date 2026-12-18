@@ -246,6 +246,11 @@ export function seasonNow(date = new Date()) {
 }
 // How many seasons until this frog's best one comes round: 0 means it's in season now, 3 means it only just finished.
 const seasonsAway = (frog, now) => (seasons.indexOf(frog.season) - seasons.indexOf(now) + 4) % 4;
+// "Easy to spot": common frogs that let you walk right up are easy finds; rare ones that bolt at a footstep are real challenges.
+// Rarity (0 to 2) plus shyness (0 for bold, up to 3 for skittish) gives a score from 0 to 5, split into three tiers.
+export const spotTiers = ['Easy find', 'Fair challenge', 'Real challenge'];
+export const spotScore = frog => rarityRank(frog) + 3 - spaces.indexOf(frog.space);
+export const spotTier = frog => spotTiers[Math.min(2, Math.floor(spotScore(frog) / 2))];
 export function sortFrogs(list, key = 'name', date = new Date()) {
   const now = seasonNow(date);
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -264,21 +269,26 @@ export function sortFrogs(list, key = 'name', date = new Date()) {
     bold: (a, b) => spaces.indexOf(b.space) - spaces.indexOf(a.space),
     shy: (a, b) => spaces.indexOf(a.space) - spaces.indexOf(b.space),
     // Frogs at their best right now come first, then whoever's season is next, so the top of the guide is worth a walk today.
-    season: (a, b) => seasonsAway(a, now) - seasonsAway(b, now)
+    season: (a, b) => seasonsAway(a, now) - seasonsAway(b, now),
+    // Easiest first suits a first pond walk; trickiest first is for anyone whose passport is nearly full.
+    easy: (a, b) => spotScore(a) - spotScore(b),
+    tricky: (a, b) => spotScore(b) - spotScore(a)
   };
   const rule = rules[key];
   return [...list].sort((a, b) => (rule ? rule(a, b) : 0) || byName(a, b));
 }
 // "Sorted how?" caption under the field guide filters: names the order in plain words and says who is first and last
 // (or, for rarity, personal space and season, how many frogs sit in each group). Expects the list already in that order.
-const sortLeads = {name: 'A to Z', zname: 'Z to A', size: 'Smallest first', big: 'Biggest first', loud: 'Loudest first', quiet: 'Quietest first', far: 'Farthest leapers first', near: 'Shortest leapers first', lengths: 'Most body lengths per hop first', rare: 'Rarest first', common: 'Most common first', bold: 'Boldest first', shy: 'Shyest first'};
+const sortLeads = {name: 'A to Z', zname: 'Z to A', size: 'Smallest first', big: 'Biggest first', loud: 'Loudest first', quiet: 'Quietest first', far: 'Farthest leapers first', near: 'Shortest leapers first', lengths: 'Most body lengths per hop first', rare: 'Rarest first', common: 'Most common first', bold: 'Boldest first', shy: 'Shyest first', easy: 'Easiest to spot first', tricky: 'Trickiest to spot first'};
 const sortMeasures = {
   size: [f => f.size, f => `${f.size} cm`], big: [f => f.size, f => `${f.size} cm`],
   loud: [f => f.croak, f => `croak ${f.croak} of 10`], quiet: [f => f.croak, f => `croak ${f.croak} of 10`],
   far: [f => f.leap, f => `${f.leap} cm`], near: [f => f.leap, f => `${f.leap} cm`],
   lengths: [f => f.leap / f.size, f => `${bodyLengths(f)}× its own length`]
 };
-const sortGroups = {rare: f => f.rarity, common: f => f.rarity, bold: f => f.space, shy: f => f.space, season: f => f.season};
+const sortGroups = {rare: f => f.rarity, common: f => f.rarity, bold: f => f.space, shy: f => f.space, season: f => f.season, easy: spotTier, tricky: spotTier};
+// Spotting tiers are counted things ("9 easy finds"), so they take a plural; rarity and the rest read fine as they are.
+const groupWord = (key, word, count) => (key === 'easy' || key === 'tricky') && count !== 1 ? `${word}s` : word;
 export function sortCaption(list, key = 'name', {date = new Date(), shelved = false} = {}) {
   if (list.length < 2) return '';
   const lead = key === 'season' ? `In season now (${seasonNow(date).toLowerCase()}) first` : sortLeads[key] || sortLeads.name;
@@ -296,8 +306,8 @@ export function sortCaption(list, key = 'name', {date = new Date(), shelved = fa
       const word = String(sortGroups[key](frog)).toLowerCase();
       if (groups.at(-1)?.word === word) groups.at(-1).count++; else groups.push({word, count: 1});
     }
-    if (groups.length === 1) return `${lead}, but all ${list.length} here are ${groups[0].word}${key === 'season' ? ' frogs' : ''}, so they line up A to Z.`;
-    return `${lead}: ${groups.map(g => `${g.count} ${g.word}`).join(', then ')}.`;
+    if (groups.length === 1) return `${lead}, but all ${list.length} here are ${groupWord(key, groups[0].word, list.length)}${key === 'season' ? ' frogs' : ''}, so they line up A to Z.`;
+    return `${lead}: ${groups.map(g => `${g.count} ${groupWord(key, g.word, g.count)}`).join(', then ')}.`;
   }
   return `${lead}: from ${first.name} to ${last.name}.`;
 }
@@ -477,7 +487,7 @@ export function pondRecords(records, frog) {
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', pattern: 'Any pattern', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
-export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season'];
+export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season', 'easy', 'tricky'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', pattern: 'pattern', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
 const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
