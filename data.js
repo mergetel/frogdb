@@ -102,3 +102,8 @@ export const markings = ['Plain', 'Spotted', 'Speckled', 'Striped', 'Two-tone', 
 const marking = ['Masked', 'Two-tone', 'Speckled', 'Plain', 'Plain', 'Two-tone', 'Plain', 'Speckled', 'Two-tone', 'Masked', 'Two-tone', 'Plain', 'Plain', 'Striped', 'Speckled', 'Masked', 'Two-tone', 'Plain', 'Two-tone', 'Striped', 'Speckled', 'Spotted', 'Plain', 'Plain', 'Plain', 'Spotted', 'Striped', 'Speckled', 'Masked', 'Masked', 'Plain', 'Plain', 'Plain', 'Plain', 'Spotted']; // the pattern on its skin, matched to each frog's field notes, fictional
 seedFrogs.forEach((f,i)=>f.markings=marking[i]);
 export const markingLabel = m => ({'Plain': 'One color, nose to toes', 'Spotted': 'Polka dots you could count', 'Speckled': 'A dusting of tiny freckles', 'Striped': 'Racing stripes, or bands on the legs', 'Two-tone': 'One color on top, another underneath', 'Masked': 'The face does the talking'})[m] || '';
+
+export const eyeColors = ['Gold', 'Copper', 'Silver', 'Dark', 'Red', 'Green'];
+const eye = ['Gold', 'Copper', 'Dark', 'Copper', 'Gold', 'Red', 'Silver', 'Copper', 'Silver', 'Gold', 'Dark', 'Red', 'Silver', 'Gold', 'Copper', 'Green', 'Red', 'Copper', 'Dark', 'Gold', 'Silver', 'Red', 'Green', 'Dark', 'Copper', 'Green', 'Red', 'Gold', 'Green', 'Dark', 'Dark', 'Silver', 'Gold', 'Silver', 'Dark']; // the color of its eyes, matched to each frog's field notes, fictional
+seedFrogs.forEach((f,i)=>f.eyes=eye[i]);
+export const eyeLabel = e => ({'Gold': 'Two little gold coins', 'Copper': 'Polished like a brand-new penny', 'Silver': 'Moonlit silver', 'Dark': 'Dark as a puddle at midnight', 'Red': 'Ripe-berry red, and hard to forget', 'Green': 'The exact green of pond water'})[e] || '';
