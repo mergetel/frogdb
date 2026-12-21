@@ -646,3 +646,22 @@ export function spottingChecklist(list, summary = '') {
   const goal = list.length === 1 ? 'Tick it' : list.length === 2 ? 'Tick both' : `Tick all ${list.length}`;
   return {title: 'Spotting checklist', line: summary ? `${summary[0].toUpperCase()}${summary.slice(1)}, to tick off on your next walk.` : '', rows, footer: `Spotted ____ of ${list.length}. ${goal} and you may call yourself a frog finder. The frogs are imaginary; the fresh air is real.`};
 }
+// Field guide search: which part of a frog matched, with a short snippet around the match so a
+// card can say why it turned up ("Found in its call: …a soft, two-note whistle"). Fields are
+// checked in this order, so a frog named for its whistle is found by its name first.
+const searchFields = [['name', 'its name'], ['scientific', 'its scientific name'], ['temperament', 'its personality'], ['move', 'its signature move'], ['call', 'its call'], ['diet', 'its favorite food'], ['namesake', 'the story of its name'], ['description', 'its description']];
+export function searchHit(frog, text, room = 30) {
+  const needle = String(text ?? '').trim().toLowerCase();
+  if (!needle) return null;
+  for (const [field, label] of searchFields) {
+    const value = String(frog?.[field] ?? '');
+    const at = value.toLowerCase().indexOf(needle);
+    if (at < 0) continue;
+    let start = Math.max(0, at - room), end = Math.min(value.length, at + needle.length + room);
+    // Trim to whole words so a snippet never starts or ends mid-word.
+    if (start > 0) { const gap = value.indexOf(' ', start); start = gap >= 0 && gap < at ? gap + 1 : at; }
+    if (end < value.length) { const gap = value.lastIndexOf(' ', end); end = gap > at + needle.length ? gap : at + needle.length; }
+    return {field, label, before: (start > 0 ? '…' : '') + value.slice(start, at), match: value.slice(at, at + needle.length), after: value.slice(at + needle.length, end).replace(/[\s,;:]+$/, '') + (end < value.length ? '…' : '')};
+  }
+  return null;
+}

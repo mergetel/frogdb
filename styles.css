@@ -151,3 +151,4 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .namesake{margin:10px 0 0;font-size:.95rem;line-height:1.5;color:var(--ink)}.namesake strong{font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
 .menu-links{display:block;font-size:.78rem;line-height:1.5;color:var(--muted);margin-top:6px}.menu-links a{color:var(--ink);text-decoration:underline;padding:2px 0}.menu-links a:hover{color:#567226}
 @media print{.menu-links{display:none}}
+.search-hit{margin-top:8px;font-size:.8rem;line-height:1.4;color:var(--muted)}.search-hit mark{background:var(--lime);color:var(--ink);border-radius:3px;padding:0 1px}
