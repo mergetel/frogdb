@@ -665,3 +665,32 @@ export function searchHit(frog, text, room = 30) {
   }
   return null;
 }
+// "Stuck for a name?" on the new frog form: a made-up common name, scientific name and origin line, built from the
+// frog's color, markings and habitat. `turn` steps through the ideas; names already in the collection are skipped.
+const nameColors = {
+  'Green': [['Basil', 'basilica'], ['Gherkin', 'cucumerina'], ['Juniper', 'juniperina']],
+  'Blue': [['Blueberry', 'myrtillina'], ['Cornflower', 'centaurina'], ['Bluebell', 'campanulina']],
+  'Yellow & gold': [['Mustard', 'sinapina'], ['Marigold', 'calendulina'], ['Butterscotch', 'butyrina']],
+  'Orange & red': [['Paprika', 'paprikana'], ['Marmalade', 'marmelina'], ['Tomato', 'lycopersina']],
+  'Pink': [['Radish', 'raphanina'], ['Peony', 'paeonina'], ['Sherbet', 'sorbetina']],
+  'Purple': [['Beetroot', 'betacina'], ['Fig', 'caricina'], ['Mulberry', 'morina']],
+  'Brown & black': [['Walnut', 'juglandina'], ['Cocoa', 'cacaotina'], ['Treacle', 'melassina']],
+  'Grey & white': [['Porridge', 'avenina'], ['Oyster', 'ostreina'], ['Dumpling', 'farinosa']]
+};
+const namePlaces = {
+  'Cloud forest': [['canopy', 'Hyla', 'life up in the canopy'], ['mist', 'Litoria', 'habit of appearing out of the mist'], ['treetop', 'Rhacophora', 'preference for the top branch']],
+  'Riverbank': [['brook', 'Rana', 'loyalty to one small brook'], ['ripple', 'Litoria', 'interest in ripples'], ['shingle', 'Amolopa', 'favorite stretch of shingle']],
+  'Wetland': [['marsh', 'Rana', 'fondness for a good marsh'], ['reedbed', 'Hyperolia', 'address in the reedbed'], ['bog', 'Microhyla', 'high opinion of bogs']],
+  'Woodland': [['thicket', 'Hyla', 'talent for vanishing into thickets'], ['acorn', 'Microhyla', 'collection of acorns'], ['bramble', 'Theloderma', 'nerve around brambles']]
+};
+const nameMarks = {'Plain': ['', 'skin'], 'Spotted': ['-spotted', 'spots'], 'Speckled': ['-freckled', 'freckles'], 'Striped': ['-striped', 'stripes'], 'Two-tone': ['-bellied', 'belly'], 'Masked': ['-masked', 'mask']};
+export function suggestName({color, markings: pattern, habitat} = {}, taken = [], turn = 0) {
+  const shades = nameColors[color] || nameColors.Green, places = namePlaces[habitat] || namePlaces.Wetland, [mark, feature] = nameMarks[pattern] || nameMarks.Plain;
+  const used = new Set(taken.flatMap(f => [f.name, f.scientific]).map(n => String(n ?? '').trim().toLowerCase()));
+  // Every shade meets every place once, and both change from one idea to the next so "Another one" never feels like a repeat.
+  const ideas = Array.from({length: shades.length * places.length}, (_, i) => {
+    const [shade, epithet] = shades[i % shades.length], [place, genus, reason] = places[(i + Math.floor(i / shades.length)) % places.length];
+    return {name: `${shade}${mark} ${place} frog`, scientific: `${genus} ${epithet}`, namesake: `Named for its ${shade.toLowerCase()}-colored ${feature} and its ${reason}.`};
+  }).filter(idea => !used.has(idea.name.toLowerCase()) && !used.has(idea.scientific.toLowerCase()));
+  return ideas.length ? ideas[turn % ideas.length] : null;
+}

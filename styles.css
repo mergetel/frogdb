@@ -152,3 +152,5 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .menu-links{display:block;font-size:.78rem;line-height:1.5;color:var(--muted);margin-top:6px}.menu-links a{color:var(--ink);text-decoration:underline;padding:2px 0}.menu-links a:hover{color:#567226}
 @media print{.menu-links{display:none}}
 .search-hit{margin-top:8px;font-size:.8rem;line-height:1.4;color:var(--muted)}.search-hit mark{background:var(--lime);color:var(--ink);border-radius:3px;padding:0 1px}
+.name-helper{margin-top:22px;padding:14px 18px;border-left:4px solid var(--lime);background:#eef0dc;border-radius:0 12px 12px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}.name-helper p{margin:0;flex:1 1 260px;line-height:1.5}.name-helper small{display:block;color:var(--muted);font-size:.8rem}
+.name-helper-actions{display:flex;align-items:center;gap:16px}.name-helper-actions[hidden]{display:none}.name-helper-actions .text-button{margin:0;color:var(--ink)}
