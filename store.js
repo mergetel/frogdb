@@ -536,6 +536,27 @@ export function nutshell(frog) {
   const leap = nutshellLeap(frog.leap);
   return `A ${sizeClass(frog.size).toLowerCase()}, ${frog.rarity.toLowerCase()} ${frog.habitat.toLowerCase()} frog that comes out ${tipHours[frog.active]}, croaks ${nutshellCroak(frog.croak)} and leaps ${frog.leap} cm, ${/^[aeiou]/.test(leap) ? 'an' : 'a'} ${leap}.`;
 }
+// "Quick peek" pop-up: the facts worth knowing at a glance, plus this frog's place in the list on screen and who sits either side.
+// The list wraps round, so flipping past the last frog lands back on the first.
+export function quickPeek(list, id) {
+  const i = list.findIndex(f => f.id === id);
+  if (i < 0) return null;
+  const frog = list[i], alone = list.length < 2;
+  return {
+    frog,
+    place: alone ? 'The only frog on this page' : `Frog ${i + 1} of ${list.length}`,
+    prev: alone ? null : list[(i - 1 + list.length) % list.length],
+    next: alone ? null : list[(i + 1) % list.length],
+    facts: [
+      ['Personality', frog.temperament],
+      ['Look for', `${frog.color}, ${frog.markings.toLowerCase()} markings, ${frog.eyes.toLowerCase()} eyes`],
+      ['Listen for', frog.call],
+      ['When to go', `${frog.active}, best in ${frog.season.toLowerCase()}`],
+      ['Personal space', `${frog.space} · ${spaceLabel(frog.space)}`],
+      ['Favorite food', frog.diet]
+    ].filter(([, value]) => value)
+  };
+}
 // Frog passport: how many published frogs this browser has met, overall and per habitat,
 // so a visitor can see at a glance which corner of the field guide still needs exploring.
 export function passport(records, met) {
