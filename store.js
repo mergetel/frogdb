@@ -1,4 +1,4 @@
-import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, skins, swims, markings, eyeColors, croakLevels, croakLabel, leapLabel, companyLabel, seasonLabel, perchLabel, spaceLabel, skinLabel, swimLabel, markingLabel, eyeLabel} from './data.js';
+import {seedFrogs, habitats, portraits, activeHours, weathers, colors, companies, seasons, perches, spaces, skins, swims, markings, eyeColors, footprints, croakLevels, croakLabel, leapLabel, companyLabel, seasonLabel, perchLabel, spaceLabel, skinLabel, swimLabel, markingLabel, eyeLabel, footprintLabel} from './data.js';
 export const STORAGE_KEY = 'frogdb.records.v1';
 export const MET_KEY = 'frogdb.met.v1';
 export const VIEW_KEY = 'frogdb.view.v1';
@@ -63,6 +63,8 @@ function validateRecord(record, i, ids) {
   if (!markings.includes(r.markings)) throw new Error(`Markings must be one of: ${markings.join(', ')}.`);
   r.eyes = record.eyes === undefined ? 'Gold' : record.eyes;
   if (!eyeColors.includes(r.eyes)) throw new Error(`Eye color must be one of: ${eyeColors.join(', ')}.`);
+  r.tracks = record.tracks === undefined ? 'Round pads' : record.tracks;
+  if (!footprints.includes(r.tracks)) throw new Error(`Footprints must be one of: ${footprints.join(', ')}.`);
   r.leap = record.leap === undefined ? 30 : Number(record.leap);
   if (!Number.isInteger(r.leap) || r.leap < 1 || r.leap > 300) throw new Error('Best leap must be a whole number of centimeters from 1 to 300.');
   r.size = Number(record.size); r.portrait = Number(record.portrait);
@@ -73,12 +75,12 @@ function validateRecord(record, i, ids) {
 export function loadRecords(storage) {
   const raw = storage.getItem(STORAGE_KEY);
   if (raw === null) return freshRecords();
-  // Collections saved before "Why the name?", "Skin texture", "Swimming style", "Markings" or "Eye color" existed borrow the starter frog's value; a cleared story stays cleared.
+  // Collections saved before "Why the name?", "Skin texture", "Swimming style", "Markings", "Eye color" or "Footprints" existed borrow the starter frog's value; a cleared story stays cleared.
   const stored = JSON.parse(raw), seeds = new Map(seedFrogs.map(f => [f.id, f]));
   return validateRecords(stored).map((r, i) => {
     const seed = seeds.get(r.id);
     if (!seed || !stored[i] || typeof stored[i] !== 'object') return r;
-    return {...r, ...('namesake' in stored[i] ? {} : {namesake: seed.namesake}), ...('skin' in stored[i] ? {} : {skin: seed.skin}), ...('swim' in stored[i] ? {} : {swim: seed.swim}), ...('markings' in stored[i] ? {} : {markings: seed.markings}), ...('eyes' in stored[i] ? {} : {eyes: seed.eyes})};
+    return {...r, ...('namesake' in stored[i] ? {} : {namesake: seed.namesake}), ...('skin' in stored[i] ? {} : {skin: seed.skin}), ...('swim' in stored[i] ? {} : {swim: seed.swim}), ...('markings' in stored[i] ? {} : {markings: seed.markings}), ...('eyes' in stored[i] ? {} : {eyes: seed.eyes}), ...('tracks' in stored[i] ? {} : {tracks: seed.tracks})};
   });
 }
 export function saveRecords(storage, records) {
@@ -98,7 +100,7 @@ export function frogOfTheDay(records, date = new Date()) {
 export const sizeClasses = ['Pocket-sized', 'Palm-sized', 'Hand-filling'];
 export function sizeClass(size) { return size < 3.5 ? sizeClasses[0] : size < 5.5 ? sizeClasses[1] : sizeClasses[2]; }
 // "Visitors will read": the profile line an editor field turns into, previewed live under the field so nobody picks "Wary" blind.
-const readsAsLabels = {season: seasonLabel, perch: perchLabel, space: spaceLabel, skin: skinLabel, swim: swimLabel, markings: markingLabel, eyes: eyeLabel, company: companyLabel};
+const readsAsLabels = {season: seasonLabel, perch: perchLabel, space: spaceLabel, skin: skinLabel, swim: swimLabel, markings: markingLabel, eyes: eyeLabel, tracks: footprintLabel, company: companyLabel};
 export function readsAs(field, value) {
   const n = Number(value), whole = Number.isInteger(n), filled = String(value ?? '').trim() !== '';
   if (field === 'size') return filled && n >= 0.1 && n <= 40 ? `${n} cm, filed under ${sizeClass(n)}` : '';
@@ -121,6 +123,8 @@ const swimWords = {'Stays dry': 'happiest on dry land', 'Paddler': 'partial to a
 const markingWords = {'Plain': 'in one plain color', 'Spotted': 'with spots', 'Speckled': 'covered in freckles', 'Striped': 'with stripes', 'Two-tone': 'in two tones', 'Masked': 'with a marked face'};
 // Eye color phrasing for the result count, e.g. "3 frogs with red eyes".
 const eyeWords = {'Gold': 'with gold eyes', 'Copper': 'with copper eyes', 'Silver': 'with silver eyes', 'Dark': 'with dark eyes', 'Red': 'with red eyes', 'Green': 'with green eyes'};
+// Footprint phrasing for the result count, e.g. "8 frogs with webbed footprints".
+const trackWords = {'Tiny dots': 'with tiny dotted footprints', 'Round pads': 'with round-toed footprints', 'Webbed fans': 'with webbed footprints', 'Starfish toes': 'with starfish-shaped footprints', 'Belly smudge': 'with a belly smudge for a footprint'};
 // "On the menu": groups each frog's free-text favorite food into a few courses, so the field guide can be filtered by snack.
 // Matching on words (not a fixed list) means frogs added in admin land on the menu too. A frog can sit under more than one course.
 export const menuCourses = ['Moths', 'Beetles', 'Flies & midges', 'Crickets', 'Ants & termites', 'Water bugs', 'Leaf-litter critters'];
@@ -130,7 +134,7 @@ export const menuOf = frog => menuCourses.filter(course => onMenu(frog, course))
 const perchWords = {'Leaf': 'found under a leaf', 'Stone': 'found on a stone', 'Log': 'found on a log', 'Reed': 'found up a reed', 'Lily pad': 'found on a lily pad', 'Mud': 'found in the mud'};
 // Croak volume levels as a compound adjective, for the result count ("3 frogs with a library-whisper croak") and chips.
 const volumeWords = {'Library whisper': 'library-whisper', 'Garden chat': 'garden-chat', 'Porch conversation': 'porch-conversation', 'Dinner-party voice': 'dinner-party', 'Room-filling': 'room-filling'};
-export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function resultSummary(count, {query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', tracks = 'Any footprint', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const noun = count === 1 ? 'frog' : 'frogs';
   const kind = `${size === 'Any size' ? '' : `${size.toLowerCase()} `}${rarity === 'Any rarity' ? '' : `${rarity.toLowerCase()} `}${color === 'Any color' ? '' : `${color.toLowerCase()} `}`;
   const place = habitat === 'All habitats' ? '' : ` in the ${habitat.toLowerCase()}`;
@@ -146,13 +150,14 @@ export function resultSummary(count, {query = '', habitat = 'All habitats', rari
   const marks = pattern === 'Any pattern' ? '' : ` ${markingWords[pattern]}`;
   // "with spots with red eyes" reads better as "with spots and red eyes".
   const gaze = eyes === 'Any eye color' ? '' : marks.startsWith(' with ') ? ` and ${eyeWords[eyes].slice(5)}` : ` ${eyeWords[eyes]}`;
+  const trail = tracks === 'Any footprint' ? '' : ` ${trackWords[tracks]}`;
   const snack = menu === 'Any snack' ? '' : ` that snack on ${menu.toLowerCase()}`;
   const crowd = company === 'Any company' ? '' : ` ${(count === 1 ? summaryCompany : summaryCompanies)[company]}`;
   const voice = volume === 'Any volume' ? '' : ` with a ${volumeWords[volume]} croak`;
-  return `${count} ${kind}${noun}${marks}${gaze}${place}${when}${time}${sky}${seat}${near}${feel}${stroke}${snack}${crowd}${voice}${term}${seen}`;
+  return `${count} ${kind}${noun}${marks}${gaze}${place}${when}${time}${sky}${seat}${near}${feel}${stroke}${trail}${snack}${crowd}${voice}${term}${seen}`;
 }
 // Names the filters in play and suggests which to drop, so an empty result says what to change.
-export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
+export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any rarity', met = 'all', active: hours = 'Any time', size = 'Any size', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', tracks = 'Any footprint', menu = 'Any snack', color = 'Any color', company = 'Any company', volume = 'Any volume'} = {}) {
   const active = [];
   if (query.trim()) active.push(`the search for “${query.trim()}”`);
   if (habitat !== 'All habitats') active.push(`the ${habitat.toLowerCase()} habitat`);
@@ -168,6 +173,7 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (swim !== 'Any swimmer') active.push(`the swimming style filter (${swim.toLowerCase()})`);
   if (pattern !== 'Any pattern') active.push(`the markings filter (${pattern.toLowerCase()})`);
   if (eyes !== 'Any eye color') active.push(`the eye color filter (${eyes.toLowerCase()})`);
+  if (tracks !== 'Any footprint') active.push(`the footprints filter (${tracks.toLowerCase()})`);
   if (menu !== 'Any snack') active.push(`the menu filter (${menu.toLowerCase()})`);
   if (company !== 'Any company') active.push(`the company filter (${company.toLowerCase()})`);
   if (volume !== 'Any volume') active.push(`the croak volume filter (${volume.toLowerCase()})`);
@@ -197,6 +203,7 @@ export function compareFrogs(a, b) {
     {label: 'Swimming style', a: a.swim, b: b.swim, note: a.swim === b.swim ? 'Same stroke' : ''},
     {label: 'Markings', a: a.markings, b: b.markings, note: a.markings === b.markings ? 'Same pattern, different frog' : ''},
     {label: 'Eye color', a: a.eyes, b: b.eyes, note: a.eyes === b.eyes ? 'Seeing eye to eye' : ''},
+    {label: 'Footprints', a: a.tracks, b: b.tracks, note: a.tracks === b.tracks ? 'Could follow each other home' : ''},
     {label: 'Personality', a: a.temperament, b: b.temperament, note: ''},
     {label: 'Favorite food', a: a.diet, b: b.diet, note: ''},
     {label: 'Call', a: a.call, b: b.call, note: ''},
@@ -429,8 +436,9 @@ const chipSkin = {'Smooth': 'Smooth-skinned', 'Velvety': 'Velvety', 'Bumpy': 'Bu
 const chipSwim = {'Stays dry': 'Stays dry', 'Paddler': 'Paddlers', 'Floater': 'Floaters', 'Diver': 'Divers', 'Skimmer': 'Skimmers'};
 const chipPattern = {'Plain': 'Plain', 'Spotted': 'Spotty', 'Speckled': 'Freckled', 'Striped': 'Stripy', 'Two-tone': 'Two-tone', 'Masked': 'Marked face'};
 const chipEyes = {'Gold': 'Gold-eyed', 'Copper': 'Copper-eyed', 'Silver': 'Silver-eyed', 'Dark': 'Dark-eyed', 'Red': 'Red-eyed', 'Green': 'Green-eyed'};
+const chipTracks = {'Tiny dots': 'Tiny dot tracks', 'Round pads': 'Round-toed tracks', 'Webbed fans': 'Webbed tracks', 'Starfish toes': 'Starfish tracks', 'Belly smudge': 'Belly smudges'};
 const chipHours = {Dawn: 'Out at dawn', Daytime: 'Out by day', Dusk: 'Out at dusk', Night: 'Out at night'};
-export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', menu = 'Any snack', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
+export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any rarity', size = 'Any size', color = 'Any color', active = 'Any time', weather = 'Any weather', season = 'Any season', perch = 'Any perch', space = 'Any distance', skin = 'Any texture', swim = 'Any swimmer', pattern = 'Any pattern', eyes = 'Any eye color', tracks = 'Any footprint', menu = 'Any snack', company = 'Any company', volume = 'Any volume', met = 'all'} = {}) {
   const chips = [];
   if (query.trim()) chips.push({key: 'query', label: `Search: “${query.trim()}”`});
   if (habitat !== 'All habitats') chips.push({key: 'habitat', label: habitat});
@@ -446,6 +454,7 @@ export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any
   if (swim !== 'Any swimmer') chips.push({key: 'swim', label: chipSwim[swim] || swim});
   if (pattern !== 'Any pattern') chips.push({key: 'pattern', label: chipPattern[pattern] || pattern});
   if (eyes !== 'Any eye color') chips.push({key: 'eyes', label: chipEyes[eyes] || eyes});
+  if (tracks !== 'Any footprint') chips.push({key: 'tracks', label: chipTracks[tracks] || tracks});
   if (menu !== 'Any snack') chips.push({key: 'menu', label: `Eats ${menu.toLowerCase()}`});
   if (company !== 'Any company') chips.push({key: 'company', label: chipCompany[company] || company});
   if (volume !== 'Any volume') chips.push({key: 'volume', label: `${volumeWords[volume][0].toUpperCase()}${volumeWords[volume].slice(1)} croak`});
@@ -503,10 +512,10 @@ export function pondRecords(records, frog) {
 }
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
-export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', pattern: 'Any pattern', eyes: 'Any eye color', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
+export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', pattern: 'Any pattern', eyes: 'Any eye color', tracks: 'Any footprint', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
 export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season', 'easy', 'tricky'];
-const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', pattern: 'pattern', eyes: 'eyes', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
-const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, eyes: eyeColors, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
+const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', pattern: 'pattern', eyes: 'eyes', tracks: 'tracks', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
+const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, eyes: eyeColors, tracks: footprints, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
   const params = new URLSearchParams();
   for (const [key, param] of Object.entries(linkParams)) {
@@ -589,6 +598,7 @@ export function glossary(frog) {
     ['Swimming style', `What it does when it meets water, so you know whether to look in the pond or beside it: ${swims.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${swimLabel(frog.swim).toLowerCase()}.`],
     ['Markings', `The pattern on its skin, the quickest way to tell two same-colored frogs apart: ${markings.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${markingLabel(frog.markings).toLowerCase()}.`],
     ['Eye color', `The color of its eyes, worth a look when two frogs share a color and a pattern: ${eyeColors.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${eyeLabel(frog.eyes).toLowerCase()}.`],
+    ['Footprints', `The tracks it leaves in soft mud, for when the frog itself has already left: ${footprints.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${footprintLabel(frog.tracks).toLowerCase()}.`],
     ['Croak volume', `A 1 to 10 scale, two points per step: ${croakLevels.join(', ').toLowerCase()}. Its ${frog.croak} puts it at ${croak}.`],
     ['Best leap', `Its longest single hop, in centimeters. Under 20 cm is a polite shuffle, 120 cm or more is an absolute show-off. Its ${frog.leap} cm makes it ${article(leap)} ${leap}.`]
   ].map(([term, meaning]) => ({term, meaning}));
