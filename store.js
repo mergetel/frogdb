@@ -537,6 +537,30 @@ export function readFilterLink(hash = '') {
   }
   return state;
 }
+// One test per field guide filter: does this frog fit the chosen value? `saved` holds the visitor's own lists of met and favorite frogs.
+const filterTests = {
+  habitat: (f, v) => f.habitat === v, rarity: (f, v) => f.rarity === v, size: (f, v) => sizeClass(f.size) === v, color: (f, v) => f.color === v,
+  active: (f, v) => f.active === v, weather: (f, v) => f.weather === v, season: (f, v) => f.season === v, perch: (f, v) => f.perch === v,
+  space: (f, v) => f.space === v, skin: (f, v) => f.skin === v, swim: (f, v) => f.swim === v, pattern: (f, v) => f.markings === v,
+  eyes: (f, v) => f.eyes === v, tracks: (f, v) => f.tracks === v, menu: onMenu, company: (f, v) => f.company === v,
+  volume: (f, v) => croakLabel(f.croak) === v,
+  met: (f, v, {met, faves}) => v === 'fave' ? faves.has(f.id) : (v === 'met') === met.has(f.id)
+};
+const matchesQuery = (frog, query) => !String(query ?? '').trim() || Boolean(searchHit(frog, query));
+const passes = (frog, state, saved, skip) => Object.entries(filterTests).every(([key, fits]) => key === skip || (state[key] ?? filterDefaults[key]) === filterDefaults[key] || fits(frog, state[key], saved));
+// The published frogs that fit the search and every filter, in no particular order.
+export function filterFrogs(records, state = {}, saved = {}) {
+  const lists = {met: new Set(), faves: new Set(), ...saved};
+  return records.filter(f => f.status === 'published' && matchesQuery(f, state.query) && passes(f, state, lists));
+}
+// The number beside each filter choice: how many frogs you'd see if you picked it, keeping the search and every other filter as is.
+export function filterCounts(records, state = {}, saved = {}) {
+  const lists = {met: new Set(), faves: new Set(), ...saved}, pond = records.filter(f => f.status === 'published' && matchesQuery(f, state.query));
+  return Object.fromEntries(Object.entries(filterTests).map(([key, fits]) => {
+    const others = pond.filter(f => passes(f, state, lists, key));
+    return [key, Object.fromEntries(linkChoices[key].map(value => [value, others.filter(f => fits(f, value, lists)).length]))];
+  }));
+}
 // "In a nutshell" blurb for a profile: one plain sentence covering size, rarity, habitat, hours, croak and leap,
 // so a visitor gets the gist before the full field notes (and has something tidy to paste to a friend).
 const nutshellCroak = n => n <= 2 ? 'barely above a whisper' : n <= 4 ? 'at garden-chat volume' : n <= 6 ? 'at porch-conversation volume' : n <= 8 ? 'at dinner-party volume' : 'loud enough to fill a room';
