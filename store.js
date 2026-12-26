@@ -352,6 +352,13 @@ export function savedMessage(frog, isNew) {
 export function deletedMessage(frog) {
   return `${frog.name.trim() || 'The frog'} hopped out of your collection.`;
 }
+// Undo for deletes: puts a frog back in its old spot, or leaves the list alone if it is somehow already there.
+export function restoreFrog(records, frog, index) {
+  return records.some(r => r.id === frog.id) ? records : records.toSpliced(index, 0, frog);
+}
+export function restoredMessage(frog) {
+  return `${frog.name.trim() || 'The frog'} is back in the pond. ${frog.status === 'published' ? 'Visitors can meet it again.' : 'It’s still a draft, so only you noticed.'}`;
+}
 // Browser-tab titles: each page says what's on it, so a row of FrogDB tabs, a bookmark or the back-button list can be told apart.
 // The field guide names its filters ("3 rare frogs in the wetland"); the editor leads with ✎ while there are unsaved changes.
 export function pageTitle(page, {frog, other, summary = '', unsaved = false} = {}) {
