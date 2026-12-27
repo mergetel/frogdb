@@ -660,6 +660,23 @@ export function outNow(records, date = new Date()) {
   const line = count ? `${slotGreetings[slot]} where you are, so ${who} probably up and about.` : `${slotGreetings[slot]} where you are, and every frog here is fast asleep. Try again in a few hours.`;
   return {slot, count, line};
 }
+// "Plan a pond walk": a season-by-time timetable of how many frogs are about. It keeps the search and every other filter,
+// but ignores the season and active-hours filters, so you can always see how the rest of the year compares.
+const walkTimes = {Dawn: 'at dawn', Daytime: 'in the daytime', Dusk: 'at dusk', Night: 'at night'};
+const walkName = (season, slot) => `${season === 'Autumn' ? 'an' : 'a'} ${season.toLowerCase()} walk ${walkTimes[slot]}`;
+export function walkPlanner(records, state = {}, saved = {}, date = new Date()) {
+  const frogs = n => `${n} ${n === 1 ? 'frog' : 'frogs'}`;
+  const pond = filterFrogs(records, {...state, season: filterDefaults.season, active: filterDefaults.active}, saved);
+  const rows = seasons.map(season => ({season, cells: activeHours.map(slot => {
+    const count = pond.filter(f => f.season === season && f.active === slot).length;
+    return {season, slot, count, now: season === seasonNow(date) && slot === hourSlot(date), picked: season === state.season && slot === state.active, label: `${season} ${walkTimes[slot]}: ${frogs(count)}`};
+  })}));
+  const cells = rows.flatMap(r => r.cells), most = Math.max(...cells.map(c => c.count)), best = cells.filter(c => c.count === most), picked = cells.find(c => c.picked);
+  const busiest = !most ? 'No frogs fit your search and other filters, so there’s nobody to plan around. Loosen one and try again.'
+    : best.length > 2 ? `No clear winner: ${best.length} different walks tie at ${frogs(most)} each. Go whenever your boots are dry.`
+    : `Best odds: ${best.map(c => walkName(c.season, c.slot)).join(' or ')}, with ${frogs(most)} about${best.length > 1 ? ' each time' : ''}.`;
+  return {rows, most, busiest, picked: picked ? `You’ve picked ${walkName(picked.season, picked.slot)}: ${picked.count ? frogs(picked.count) : 'no frogs, just you and the mud'}.` : ''};
+}
 // "Actual size" ruler on a profile: an everyday object of about the same length, picked by closest ratio,
 // and a ruler long enough to hold the frog (8 cm covers every starter frog; bigger custom frogs get a longer one).
 const lookalikes = [[0.7, 'a grain of rice'], [1.5, 'a shirt button'], [2.5, 'a postage stamp'], [3.3, 'a paperclip'], [4.4, 'a bottle cork'], [5, 'an AA battery'], [6, 'a house key'], [8.6, 'a credit card'], [13, 'a teaspoon'], [17, 'a pencil'], [30, 'a school ruler'], [40, 'a baguette, if you’re generous']];
