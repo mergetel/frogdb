@@ -108,6 +108,9 @@ const eye = ['Gold', 'Copper', 'Dark', 'Copper', 'Gold', 'Red', 'Silver', 'Coppe
 seedFrogs.forEach((f,i)=>f.eyes=eye[i]);
 export const eyeLabel = e => ({'Gold': 'Two little gold coins', 'Copper': 'Polished like a brand-new penny', 'Silver': 'Moonlit silver', 'Dark': 'Dark as a puddle at midnight', 'Red': 'Ripe-berry red, and hard to forget', 'Green': 'The exact green of pond water'})[e] || '';
 
+const weights = [13, 3, 26, 41, 1.8, 8, 0.7, 6, 17, 9, 1.2, 28, 15, 2.2, 4, 74, 16, 12, 48, 22, 5, 18, 10, 52, 58, 1.6, 14, 9.5, 4.5, 25, 29, 1.5, 38, 0.9, 11]; // grams, loosely matched to each frog's build (round frogs run heavy, leggy ones light), fictional
+seedFrogs.forEach((f,i)=>f.weight=weights[i]);
+
 export const footprints = ['Tiny dots', 'Round pads', 'Webbed fans', 'Starfish toes', 'Belly smudge'];
 const footprint = ['Round pads', 'Starfish toes', 'Belly smudge', 'Tiny dots', 'Round pads', 'Round pads', 'Tiny dots', 'Starfish toes', 'Webbed fans', 'Starfish toes', 'Tiny dots', 'Round pads', 'Webbed fans', 'Round pads', 'Starfish toes', 'Belly smudge', 'Webbed fans', 'Round pads', 'Belly smudge', 'Starfish toes', 'Webbed fans', 'Webbed fans', 'Round pads', 'Belly smudge', 'Belly smudge', 'Tiny dots', 'Starfish toes', 'Starfish toes', 'Webbed fans', 'Starfish toes', 'Belly smudge', 'Tiny dots', 'Webbed fans', 'Tiny dots', 'Webbed fans']; // the tracks it leaves in soft mud, matched to each frog's field notes, fictional
 seedFrogs.forEach((f,i)=>f.tracks=footprint[i]);
