@@ -69,18 +69,23 @@ function validateRecord(record, i, ids) {
   if (!Number.isInteger(r.leap) || r.leap < 1 || r.leap > 300) throw new Error('Best leap must be a whole number of centimeters from 1 to 300.');
   r.size = Number(record.size); r.portrait = Number(record.portrait);
   if (!Number.isFinite(r.size) || r.size < 0.1 || r.size > 40) throw new Error('Size must be between 0.1 and 40 cm.');
+  // Collections from before frogs were weighed get a guess from their size, so a 20 cm frog never turns up lighter than a grape.
+  r.weight = record.weight === undefined ? guessWeight(r.size) : Number(record.weight);
+  if (!Number.isFinite(r.weight) || r.weight < 0.1 || r.weight > 9999) throw new Error('Weight must be between 0.1 and 9,999 grams.');
   if (!Number.isInteger(r.portrait) || r.portrait < 0 || r.portrait >= portraits.length) throw new Error('Choose one of the frog portraits.');
   return r;
 }
+// A frog of this length, give or take a large lunch: weight grows with the cube of size, to one decimal place.
+const guessWeight = size => Math.max(0.1, Math.round(size ** 3 * 1.2) / 10);
 export function loadRecords(storage) {
   const raw = storage.getItem(STORAGE_KEY);
   if (raw === null) return freshRecords();
-  // Collections saved before "Why the name?", "Skin texture", "Swimming style", "Markings", "Eye color" or "Footprints" existed borrow the starter frog's value; a cleared story stays cleared.
+  // Collections saved before "Why the name?", "Skin texture", "Swimming style", "Markings", "Eye color", "Footprints" or "Weight" existed borrow the starter frog's value; a cleared story stays cleared.
   const stored = JSON.parse(raw), seeds = new Map(seedFrogs.map(f => [f.id, f]));
   return validateRecords(stored).map((r, i) => {
     const seed = seeds.get(r.id);
     if (!seed || !stored[i] || typeof stored[i] !== 'object') return r;
-    return {...r, ...('namesake' in stored[i] ? {} : {namesake: seed.namesake}), ...('skin' in stored[i] ? {} : {skin: seed.skin}), ...('swim' in stored[i] ? {} : {swim: seed.swim}), ...('markings' in stored[i] ? {} : {markings: seed.markings}), ...('eyes' in stored[i] ? {} : {eyes: seed.eyes}), ...('tracks' in stored[i] ? {} : {tracks: seed.tracks})};
+    return {...r, ...('namesake' in stored[i] ? {} : {namesake: seed.namesake}), ...('skin' in stored[i] ? {} : {skin: seed.skin}), ...('swim' in stored[i] ? {} : {swim: seed.swim}), ...('markings' in stored[i] ? {} : {markings: seed.markings}), ...('eyes' in stored[i] ? {} : {eyes: seed.eyes}), ...('tracks' in stored[i] ? {} : {tracks: seed.tracks}), ...('weight' in stored[i] ? {} : {weight: seed.weight})};
   });
 }
 export function saveRecords(storage, records) {
@@ -104,6 +109,7 @@ const readsAsLabels = {season: seasonLabel, perch: perchLabel, space: spaceLabel
 export function readsAs(field, value) {
   const n = Number(value), whole = Number.isInteger(n), filled = String(value ?? '').trim() !== '';
   if (field === 'size') return filled && n >= 0.1 && n <= 40 ? `${n} cm, filed under ${sizeClass(n)}` : '';
+  if (field === 'weight') return filled && n >= 0.1 && n <= 9999 ? `${n} g · ${weightLikeness(n)}` : '';
   if (field === 'croak') return filled && whole && n >= 1 && n <= 10 ? `${n} of 10 · ${croakLabel(n)}` : '';
   if (field === 'leap') return filled && whole && n >= 1 && n <= 300 ? `${n} cm · ${leapLabel(n)}` : '';
   const line = readsAsLabels[field]?.(value);
@@ -183,13 +189,14 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (met === 'new' && active.length === 1) return 'You’ve met every frog in the pond. Pick “Any frog” to visit your favorites again.';
   return `Nothing matches ${active.join(' + ')}. Try dropping one, or clear them all.`;
 }
-// Side-by-side rows for two frogs; size, croak and leap rows say which frog wins, ties say so. `same` marks rows where both frogs give the same answer.
+// Side-by-side rows for two frogs; size, weight, croak and leap rows say which frog wins, ties say so. `same` marks rows where both frogs give the same answer.
 export function compareFrogs(a, b) {
   const edge = (x, y, word) => x === y ? 'A dead heat' : `${x > y ? a.name : b.name} is ${word}`;
   return [
     {label: 'Habitat', a: a.habitat, b: b.habitat, note: a.habitat === b.habitat ? 'Same neighborhood' : ''},
     {label: 'Rarity', a: a.rarity, b: b.rarity, note: a.rarity === b.rarity ? 'Equally easy to spot' : ''},
     {label: 'Size', a: `${a.size} cm`, b: `${b.size} cm`, note: edge(a.size, b.size, 'bigger')},
+    {label: 'Weight', a: `${a.weight} g`, b: `${b.weight} g`, note: edge(a.weight, b.weight, 'heavier')},
     {label: 'Croak volume', a: `${a.croak} of 10`, b: `${b.croak} of 10`, note: edge(a.croak, b.croak, 'louder')},
     {label: 'Best leap', a: `${a.leap} cm`, b: `${b.leap} cm`, note: edge(a.leap, b.leap, 'the farther jumper')},
     {label: 'Main color', a: a.color, b: b.color, note: a.color === b.color ? 'Could be cousins' : ''},
@@ -276,6 +283,8 @@ export function sortFrogs(list, key = 'name', date = new Date()) {
   const rules = {
     size: (a, b) => a.size - b.size,
     big: (a, b) => b.size - a.size,
+    heavy: (a, b) => b.weight - a.weight,
+    light: (a, b) => a.weight - b.weight,
     loud: (a, b) => b.croak - a.croak,
     quiet: (a, b) => a.croak - b.croak,
     far: (a, b) => b.leap - a.leap,
@@ -298,9 +307,10 @@ export function sortFrogs(list, key = 'name', date = new Date()) {
 }
 // "Sorted how?" caption under the field guide filters: names the order in plain words and says who is first and last
 // (or, for rarity, personal space and season, how many frogs sit in each group). Expects the list already in that order.
-const sortLeads = {name: 'A to Z', zname: 'Z to A', size: 'Smallest first', big: 'Biggest first', loud: 'Loudest first', quiet: 'Quietest first', far: 'Farthest leapers first', near: 'Shortest leapers first', lengths: 'Most body lengths per hop first', rare: 'Rarest first', common: 'Most common first', bold: 'Boldest first', shy: 'Shyest first', easy: 'Easiest to find first', tricky: 'Trickiest to find first'};
+const sortLeads = {name: 'A to Z', zname: 'Z to A', size: 'Smallest first', big: 'Biggest first', heavy: 'Heaviest first', light: 'Lightest first', loud: 'Loudest first', quiet: 'Quietest first', far: 'Farthest leapers first', near: 'Shortest leapers first', lengths: 'Most body lengths per hop first', rare: 'Rarest first', common: 'Most common first', bold: 'Boldest first', shy: 'Shyest first', easy: 'Easiest to find first', tricky: 'Trickiest to find first'};
 const sortMeasures = {
   size: [f => f.size, f => `${f.size} cm`], big: [f => f.size, f => `${f.size} cm`],
+  heavy: [f => f.weight, f => `${f.weight} g`], light: [f => f.weight, f => `${f.weight} g`],
   loud: [f => f.croak, f => `croak ${f.croak} of 10`], quiet: [f => f.croak, f => `croak ${f.croak} of 10`],
   far: [f => f.leap, f => `${f.leap} cm`], near: [f => f.leap, f => `${f.leap} cm`],
   lengths: [f => f.leap / f.size, f => `${bodyLengths(f)}× its own length`],
@@ -520,7 +530,7 @@ export function pondRecords(records, frog) {
 // Field guide filters and sort as a shareable link, e.g. "#/?habitat=Wetland&sort=loud". Defaults stay out of the link,
 // and anything a link gets wrong (unknown habitat, made-up sort) is quietly ignored so a mangled URL still opens the guide.
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', pattern: 'Any pattern', eyes: 'Any eye color', tracks: 'Any footprint', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
-export const sortKeys = ['name', 'zname', 'size', 'big', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season', 'easy', 'tricky'];
+export const sortKeys = ['name', 'zname', 'size', 'big', 'heavy', 'light', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season', 'easy', 'tricky'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', pattern: 'pattern', eyes: 'eyes', tracks: 'tracks', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
 const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, eyes: eyeColors, tracks: footprints, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
 export function filterLink(state = {}) {
@@ -621,6 +631,7 @@ export function glossary(frog) {
   const croak = croakLabel(frog.croak).toLowerCase(), leap = leapLabel(frog.leap).toLowerCase();
   return [
     ['Size', `Nose to rump, in centimeters. Under 3.5 cm is pocket-sized, under 5.5 cm is palm-sized, anything bigger is hand-filling. This one is ${sizeClass(frog.size).toLowerCase()}.`],
+    ['Weight', `In grams, taken when the frog agreed to sit still. Round frogs run heavy for their size and leggy ones run light. This one is ${lower(weightLikeness(frog.weight))}.`],
     ['Rarity', `How often our imaginary field observers bump into one: Common, Uncommon or Rare. This one is ${frog.rarity.toLowerCase()}.`],
     ['Active hours', `When it is most likely to be out and about. The rest of the time, assume it is napping somewhere damp. This one comes out ${tipHours[frog.active]}.`],
     ['Company kept', `How many of its own kind it is usually seen with: ${companies.join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()}. This one: ${companyLabel(frog.company).toLowerCase()}.`],
@@ -683,6 +694,12 @@ const lookalikes = [[0.7, 'a grain of rice'], [1.5, 'a shirt button'], [2.5, 'a 
 export function lifeSize(frog) {
   const [, thing] = lookalikes.reduce((best, item) => Math.abs(Math.log(item[0] / frog.size)) < Math.abs(Math.log(best[0] / frog.size)) ? item : best);
   return {cm: frog.size, ruler: Math.max(8, Math.ceil(frog.size)), likeness: `About as long as ${thing}.`};
+}
+// Weight in familiar terms: the everyday object closest to this many grams, by ratio, so "13 g" means something.
+const counterweights = [[0.3, 'a garden pea'], [1, 'a paperclip'], [2.5, 'a penny'], [4.5, 'a sheet of printer paper'], [7, 'a marshmallow'], [12, 'a strawberry'], [23, 'an AA battery'], [35, 'a slice of bread'], [46, 'a golf ball'], [60, 'an egg'], [75, 'a kiwi fruit'], [95, 'a deck of cards'], [180, 'a smartphone'], [400, 'a can of soup'], [1000, 'a bag of sugar'], [4500, 'a house cat, who was not consulted']];
+export function weightLikeness(grams) {
+  const gap = item => Math.abs(Math.log(item[0] / grams));
+  return `About as heavy as ${counterweights.reduce((best, item) => gap(item) < gap(best) ? item : best)[1]}`;
 }
 // "Say it like" guide for a scientific name: split each word into syllables, respell them the way they sound and
 // shout the stressed one, e.g. "Hyla frondosa" becomes "HEE-lah fron-DOH-sah". A friendly best guess, not a ruling.
