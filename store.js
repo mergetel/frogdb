@@ -578,6 +578,18 @@ export function filterCounts(records, state = {}, saved = {}) {
     return [key, Object.fromEntries(linkChoices[key].map(value => [value, others.filter(f => fits(f, value, lists)).length]))];
   }));
 }
+// "So close" ways out of an empty result: which one filter to drop, and how many frogs that brings back, most frogs first.
+// If no single filter is to blame, looks for a pair. Pointless with one filter on (that's just "Clear filters"), so it stays quiet.
+export function nearMisses(records, state = {}, saved = {}, limit = 4) {
+  const chips = filterChips(state);
+  if (chips.length < 2 || filterFrogs(records, state, saved).length) return [];
+  const tries = groups => groups.map(group => {
+    const without = Object.fromEntries(group.map(c => [c.key, filterDefaults[c.key]]));
+    return {keys: group.map(c => c.key), labels: group.map(c => c.label), count: filterFrogs(records, {...state, ...without}, saved).length};
+  }).filter(t => t.count).sort((a, b) => b.count - a.count).slice(0, limit);
+  const singles = tries(chips.map(c => [c]));
+  return singles.length || chips.length < 3 ? singles : tries(chips.flatMap((a, i) => chips.slice(i + 1).map(b => [a, b])));
+}
 // "In a nutshell" blurb for a profile: one plain sentence covering size, rarity, habitat, hours, croak and leap,
 // so a visitor gets the gist before the full field notes (and has something tidy to paste to a friend).
 const nutshellCroak = n => n <= 2 ? 'barely above a whisper' : n <= 4 ? 'at garden-chat volume' : n <= 6 ? 'at porch-conversation volume' : n <= 8 ? 'at dinner-party volume' : 'loud enough to fill a room';
