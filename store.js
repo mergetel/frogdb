@@ -3,6 +3,7 @@ export const STORAGE_KEY = 'frogdb.records.v1';
 export const MET_KEY = 'frogdb.met.v1';
 export const VIEW_KEY = 'frogdb.view.v1';
 export const FAVES_KEY = 'frogdb.faves.v1';
+export const NOTES_KEY = 'frogdb.notes.v1';
 export const RECENT_KEY = 'frogdb.recent.v1';
 export const freshRecords = () => structuredClone(seedFrogs);
 // Field names as the editor labels them, so an error points at the box (or JSON key) that needs fixing.
@@ -145,7 +146,7 @@ export function resultSummary(count, {query = '', habitat = 'All habitats', rari
   const kind = `${size === 'Any size' ? '' : `${size.toLowerCase()} `}${rarity === 'Any rarity' ? '' : `${rarity.toLowerCase()} `}${color === 'Any color' ? '' : `${color.toLowerCase()} `}`;
   const place = habitat === 'All habitats' ? '' : ` in the ${habitat.toLowerCase()}`;
   const term = query.trim() ? ` matching “${query.trim()}”` : '';
-  const seen = met === 'new' ? ' you haven’t met yet' : met === 'met' ? ' you’ve already met' : met === 'fave' ? ' on your lily pad' : '';
+  const seen = met === 'new' ? ' you haven’t met yet' : met === 'met' ? ' you’ve already met' : met === 'fave' ? ' on your lily pad' : met === 'noted' ? ' in your notebook' : '';
   const when = active === 'Any time' ? '' : ` out at ${active.toLowerCase()}`;
   const sky = weather === 'Any weather' ? '' : ` that love ${weather.toLowerCase()}`;
   const time = season === 'Any season' ? '' : ` best seen in ${season.toLowerCase()}`;
@@ -183,9 +184,10 @@ export function emptyHint({query = '', habitat = 'All habitats', rarity = 'Any r
   if (menu !== 'Any snack') active.push(`the menu filter (${menu.toLowerCase()})`);
   if (company !== 'Any company') active.push(`the company filter (${company.toLowerCase()})`);
   if (volume !== 'Any volume') active.push(`the croak volume filter (${volume.toLowerCase()})`);
-  if (met !== 'all') active.push({new: 'the “not yet met” filter', met: 'the “already met” filter', fave: 'the “on my lily pad” filter'}[met]);
+  if (met !== 'all') active.push({new: 'the “not yet met” filter', met: 'the “already met” filter', fave: 'the “on my lily pad” filter', noted: 'the “with my notes” filter'}[met]);
   if (!active.length) return 'The pond is empty right now. Check back soon.';
   if (met === 'fave' && active.length === 1) return 'Your lily pad is empty. Tap the ☆ on any frog to save it here for later.';
+  if (met === 'noted' && active.length === 1) return 'Your notebook is empty. Open any frog, write something under “Your notes”, and it will turn up here.';
   if (met === 'new' && active.length === 1) return 'You’ve met every frog in the pond. Pick “Any frog” to visit your favorites again.';
   return `Nothing matches ${active.join(' + ')}. Try dropping one, or clear them all.`;
 }
@@ -255,6 +257,21 @@ export function toggleFave(storage, faves, id) {
   if (!next.delete(id)) next.add(id);
   try { storage.setItem(FAVES_KEY, JSON.stringify([...next])); } catch { /* storage is optional here; the session still remembers */ }
   return next;
+}
+// "Your notes": one short private note per frog, kept apart from the collection so an import or export never touches them.
+export const NOTE_LIMIT = 280;
+export function loadNotes(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(NOTES_KEY) ?? '{}');
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return new Map();
+    return new Map(Object.entries(saved).filter(([, text]) => typeof text === 'string' && text.trim()).map(([id, text]) => [id, text.slice(0, NOTE_LIMIT)]));
+  } catch { return new Map(); }
+}
+// An emptied note is removed. Unlike the lists above, a failed save is reported: nobody likes losing their own words.
+export function saveNote(storage, notes, id, text) {
+  const next = new Map(notes), note = text.trim().slice(0, NOTE_LIMIT);
+  if (note) next.set(id, note); else next.delete(id);
+  try { storage.setItem(NOTES_KEY, JSON.stringify(Object.fromEntries(next))); return {notes: next, saved: true}; } catch { return {notes: next, saved: false}; }
 }
 // "Leap for its size": how many of its own body lengths a frog clears in its best hop, to one decimal place.
 export function bodyLengths(frog) {
@@ -475,7 +492,7 @@ export function filterChips({query = '', habitat = 'All habitats', rarity = 'Any
   if (menu !== 'Any snack') chips.push({key: 'menu', label: `Eats ${menu.toLowerCase()}`});
   if (company !== 'Any company') chips.push({key: 'company', label: chipCompany[company] || company});
   if (volume !== 'Any volume') chips.push({key: 'volume', label: `${volumeWords[volume][0].toUpperCase()}${volumeWords[volume].slice(1)} croak`});
-  if (met !== 'all') chips.push({key: 'met', label: {new: 'Not yet met', met: 'Already met', fave: 'On my lily pad'}[met]});
+  if (met !== 'all') chips.push({key: 'met', label: {new: 'Not yet met', met: 'Already met', fave: 'On my lily pad', noted: 'With my notes'}[met]});
   return chips;
 }
 // "Did you mean…?" for a search or link that found nothing: the published frog whose name (or scientific name)
@@ -532,7 +549,7 @@ export function pondRecords(records, frog) {
 export const filterDefaults = {query: '', habitat: 'All habitats', rarity: 'Any rarity', size: 'Any size', color: 'Any color', active: 'Any time', weather: 'Any weather', season: 'Any season', perch: 'Any perch', space: 'Any distance', skin: 'Any texture', swim: 'Any swimmer', pattern: 'Any pattern', eyes: 'Any eye color', tracks: 'Any footprint', menu: 'Any snack', company: 'Any company', volume: 'Any volume', met: 'all', sort: 'name'};
 export const sortKeys = ['name', 'zname', 'size', 'big', 'heavy', 'light', 'loud', 'quiet', 'far', 'near', 'lengths', 'rare', 'common', 'bold', 'shy', 'season', 'easy', 'tricky'];
 const linkParams = {query: 'q', habitat: 'habitat', rarity: 'rarity', size: 'size', color: 'color', active: 'hours', weather: 'weather', season: 'season', perch: 'perch', space: 'space', skin: 'skin', swim: 'swim', pattern: 'pattern', eyes: 'eyes', tracks: 'tracks', menu: 'menu', company: 'company', volume: 'volume', met: 'met', sort: 'sort'};
-const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, eyes: eyeColors, tracks: footprints, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave'], sort: sortKeys};
+const linkChoices = {habitat: habitats, rarity: ['Common', 'Uncommon', 'Rare'], size: sizeClasses, color: colors, active: activeHours, weather: weathers, season: seasons, perch: perches, space: spaces, skin: skins, swim: swims, pattern: markings, eyes: eyeColors, tracks: footprints, menu: menuCourses, company: companies, volume: croakLevels, met: ['new', 'met', 'fave', 'noted'], sort: sortKeys};
 export function filterLink(state = {}) {
   const params = new URLSearchParams();
   for (const [key, param] of Object.entries(linkParams)) {
@@ -561,18 +578,18 @@ const filterTests = {
   space: (f, v) => f.space === v, skin: (f, v) => f.skin === v, swim: (f, v) => f.swim === v, pattern: (f, v) => f.markings === v,
   eyes: (f, v) => f.eyes === v, tracks: (f, v) => f.tracks === v, menu: onMenu, company: (f, v) => f.company === v,
   volume: (f, v) => croakLabel(f.croak) === v,
-  met: (f, v, {met, faves}) => v === 'fave' ? faves.has(f.id) : (v === 'met') === met.has(f.id)
+  met: (f, v, {met, faves, notes}) => v === 'fave' ? faves.has(f.id) : v === 'noted' ? notes.has(f.id) : (v === 'met') === met.has(f.id)
 };
 const matchesQuery = (frog, query) => !String(query ?? '').trim() || Boolean(searchHit(frog, query));
 const passes = (frog, state, saved, skip) => Object.entries(filterTests).every(([key, fits]) => key === skip || (state[key] ?? filterDefaults[key]) === filterDefaults[key] || fits(frog, state[key], saved));
 // The published frogs that fit the search and every filter, in no particular order.
 export function filterFrogs(records, state = {}, saved = {}) {
-  const lists = {met: new Set(), faves: new Set(), ...saved};
+  const lists = {met: new Set(), faves: new Set(), notes: new Map(), ...saved};
   return records.filter(f => f.status === 'published' && matchesQuery(f, state.query) && passes(f, state, lists));
 }
 // The number beside each filter choice: how many frogs you'd see if you picked it, keeping the search and every other filter as is.
 export function filterCounts(records, state = {}, saved = {}) {
-  const lists = {met: new Set(), faves: new Set(), ...saved}, pond = records.filter(f => f.status === 'published' && matchesQuery(f, state.query));
+  const lists = {met: new Set(), faves: new Set(), notes: new Map(), ...saved}, pond = records.filter(f => f.status === 'published' && matchesQuery(f, state.query));
   return Object.fromEntries(Object.entries(filterTests).map(([key, fits]) => {
     const others = pond.filter(f => passes(f, state, lists, key));
     return [key, Object.fromEntries(linkChoices[key].map(value => [value, others.filter(f => fits(f, value, lists)).length]))];

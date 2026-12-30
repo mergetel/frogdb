@@ -177,3 +177,8 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .so-close button span{padding:2px 9px;border-radius:100px;background:var(--lime);font-size:.78rem;font-weight:600;white-space:nowrap}
 .so-close button:hover{background:#e8ebd9}
 .so-close button:focus-visible{outline:3px solid #8051b3;outline-offset:2px}
+.note-card{margin:0 0 24px;padding:14px 18px;border-radius:var(--radius);border:1px dashed #829b75;background:#fff}.note-card label{display:block;font-size:.76rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px}.note-card textarea{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:.94rem;line-height:1.5;resize:vertical}.note-card textarea::placeholder{color:var(--muted);opacity:1}.note-card p{margin:8px 0 0;font-size:.8rem;line-height:1.45;color:var(--muted)}
+.note-card textarea:focus-visible{outline:3px solid #8051b3;outline-offset:2px}
+.note-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:8px;padding-left:10px;border-left:3px solid var(--lime);font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}
+.peek .note-line{display:block;margin-top:14px;font-size:.88rem}
+@media print{.note-card{display:none!important}}
