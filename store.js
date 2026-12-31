@@ -232,6 +232,22 @@ export function commonGround(rows) {
     : `These two agree on ${shared.length} things: ${list}.`;
   return {shared, differ, hidden: rows.length - differ, line};
 }
+// "The leap-off" on the compare page: both best leaps against one tape measure, plus who wins on distance and who wins for their size.
+export function leapOff(a, b) {
+  const longest = Math.max(a.leap, b.leap);
+  const step = [1, 2, 5, 10, 20, 25, 50].find(s => longest / s <= 6);
+  const track = Math.ceil(longest / step) * step;
+  const [far, near] = a.leap >= b.leap ? [a, b] : [b, a];
+  const line = a.leap === b.leap ? `It’s a dead heat: both clear ${a.leap} cm.`
+    : `${far.name} wins by ${far.leap - near.leap} cm.`;
+  const [spry, other] = bodyLengths(a) >= bodyLengths(b) ? [a, b] : [b, a];
+  const score = `${bodyLengths(spry)}× its own length to ${bodyLengths(other)}×`;
+  const twist = bodyLengths(a) === bodyLengths(b) ? `For their size, there’s nothing in it: both clear ${bodyLengths(a)}× their own length.`
+    : a.leap === b.leap ? `For its size, ${spry.name} did better: ${score}.`
+    : spry === far ? `It wins for its size, too: ${score}.`
+    : `But for its size, ${spry.name} is the better jumper: ${score}.`;
+  return {track, ticks: Array.from({length: track / step + 1}, (_, i) => i * step), line, twist};
+}
 // Frogs this browser has visited, kept apart from the collection so a bad value can never corrupt frog records.
 export function loadMet(storage) {
   try {
