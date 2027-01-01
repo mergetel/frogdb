@@ -187,3 +187,6 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .leaper{position:absolute;width:var(--puck);transform:translate(-50%,50%)}.leaper .portrait{aspect-ratio:1;border-radius:50%;border:2px solid var(--ink)}.leap-tape span{position:absolute;top:0;bottom:22px;border-left:1px solid var(--line)}.leap-tape i{position:absolute;top:100%;left:0;transform:translateX(-50%);padding-top:4px;font-style:normal;font-size:.74rem;line-height:1.4;color:var(--muted);white-space:nowrap}
 @media(max-width:700px){.leap-off{padding:16px 14px 10px}.leap-track{--puck:40px}}
 @media print{.leap-off{break-inside:avoid}.leap-heading .button{display:none}.leaper .portrait{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.detail .trait-hint{margin:22px 0 -6px;font-size:.88rem;line-height:1.5;color:var(--muted)}
+.trait-link{display:block;margin-top:4px;font-size:.78rem;line-height:1.5;color:var(--muted)}.trait-link a{display:inline-block;padding:3px 0;color:var(--ink);text-decoration:underline}.trait-link a:hover{color:#567226}
+@media print{.trait-hint,.trait-link{display:none}}

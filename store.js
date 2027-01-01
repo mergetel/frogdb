@@ -603,6 +603,17 @@ export function filterFrogs(records, state = {}, saved = {}) {
   const lists = {met: new Set(), faves: new Set(), notes: new Map(), ...saved};
   return records.filter(f => f.status === 'published' && matchesQuery(f, state.query) && passes(f, state, lists));
 }
+// "See 7 others" links on a profile: for each attribute the field guide can filter by, how many other published frogs share this
+// frog's answer, and the filtered link that lists them. Favorite food is missing on purpose: it has its own "More fans of" links.
+export function sharedTraits(records, frog) {
+  const traits = [
+    ['Size', 'size', sizeClass(frog.size)], ['Habitat', 'habitat', frog.habitat], ['Rarity', 'rarity', frog.rarity], ['Active hours', 'active', frog.active],
+    ['Favorite weather', 'weather', frog.weather], ['Best season', 'season', frog.season], ['Favorite perch', 'perch', frog.perch], ['Personal space', 'space', frog.space],
+    ['Skin texture', 'skin', frog.skin], ['Swimming style', 'swim', frog.swim], ['Markings', 'pattern', frog.markings], ['Eye color', 'eyes', frog.eyes],
+    ['Footprints', 'tracks', frog.tracks], ['Company kept', 'company', frog.company], ['Main color', 'color', frog.color], ['Croak volume', 'volume', croakLabel(frog.croak)]
+  ];
+  return Object.fromEntries(traits.map(([label, key, value]) => [label, {value, link: filterLink({[key]: value}), others: filterFrogs(records, {[key]: value}).filter(f => f.id !== frog.id).length}]));
+}
 // The number beside each filter choice: how many frogs you'd see if you picked it, keeping the search and every other filter as is.
 export function filterCounts(records, state = {}, saved = {}) {
   const lists = {met: new Set(), faves: new Set(), notes: new Map(), ...saved}, pond = records.filter(f => f.status === 'published' && matchesQuery(f, state.query));
