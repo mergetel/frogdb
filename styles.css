@@ -190,3 +190,5 @@ button.stamp:focus-visible{outline:3px solid var(--ink,#173e32);outline-offset:3
 .detail .trait-hint{margin:22px 0 -6px;font-size:.88rem;line-height:1.5;color:var(--muted)}
 .trait-link{display:block;margin-top:4px;font-size:.78rem;line-height:1.5;color:var(--muted)}.trait-link a{display:inline-block;padding:3px 0;color:var(--ink);text-decoration:underline}.trait-link a:hover{color:#567226}
 @media print{.trait-hint,.trait-link{display:none}}
+/* The trading card already prints the written call, so its call type stays on screen. */
+@media print{.attributes .screen-only{display:none}}
